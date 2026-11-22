@@ -869,7 +869,8 @@ function fbMsg(e){const c=(e&&e.code)||'';
  if(c==='auth/operation-not-allowed')return 'ยังไม่ได้เปิดล็อกอินแบบ Email/Password ใน Firebase';
  return 'เกิดข้อผิดพลาด ('+(c||'ไม่ทราบสาเหตุ')+')';}
 let giftRef=null;
-function stopGifts(){try{giftRef&&giftRef.off();}catch(e){}giftRef=null;App.admin=false;App.players=null;}
+let delRef=null;
+function stopGifts(){try{giftRef&&giftRef.off();}catch(e){}try{delRef&&delRef.off();}catch(e){}delRef=null;giftRef=null;App.admin=false;App.players=null;}
 function applyGift(g){const a=App.acc,got=[];if(!a||!g)return got;
  const mn=Math.trunc(Number(g.money));if(mn&&Math.abs(mn)<=1e9){a.money=Math.max(0,a.money+mn);got.push('เงิน '+(mn>0?'+':'')+fmt(mn));}
  const gm=Math.trunc(Number(g.gems));if(gm&&Math.abs(gm)<=1e6){a.gems=Math.max(0,(a.gems||0)+gm);got.push('เพชร '+(gm>0?'+':'')+fmt(gm)+' 💎');}
@@ -880,6 +881,7 @@ function applyGift(g){const a=App.acc,got=[];if(!a||!g)return got;
 async function afterAuth(){
  stopGifts();const uid=App.id;if(!uid||!fbDb)return;
  giftRef=fbDb.ref('gifts/'+uid);
+ delRef=fbDb.ref('deleted/'+uid);delRef.on('value',async s=>{if(!s.exists()||App.id!==uid)return;try{stopGifts();}catch(e){}if(G&&G.cleanup)G.cleanup();G=null;App.acc=null;App.id=null;try{await fbAuth.currentUser.delete();}catch(e){}try{await fbAuth.signOut();}catch(e){}lsDel('cg_sess');App.tab='login';go('auth');authNote();openModal('<div class="over stack" style="text-align:center"><div class="big-t lose">ไอดีถูกลบแล้ว</div><div class="muted">ไอดีนี้ถูกแอดมินลบ หากคิดว่าผิดพลาด ติดต่อแอดมิน</div><button class="btn pri" data-act="close">ตกลง</button></div>');},()=>{});
  giftRef.on('child_added',s=>{const g=s.val();if(!g||!App.acc||App.id!==uid)return;const got=applyGift(g);try{s.ref.remove();}catch(e){}persist();renderTop();if(got.length)toast('ได้รับจากแอดมิน: '+got.join(', '));
   const sh=Object.keys(g.cards||{}).find(k=>CARDS[k]&&CARDS[k].rar==='shiny');if(sh)hakiFx({card:sh,quake:!!CARDS[sh].quake});});
  try{await fbDb.ref('accounts').limitToFirst(1).once('value');if(App.id===uid){App.admin=true;if(App.view==='account')render();}}catch(e){App.admin=false;}
@@ -904,13 +906,13 @@ async function login(name,pw){
  await capsReady;if(!fbAuth)return 'เชื่อมต่อ Firebase ไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
  let cred;try{cred=await fbAuth.signInWithEmailAndPassword(await fbEmail(name),await fbPass(pw));}
  catch(e){const c=(e&&e.code)||'';return /user-not-found|wrong-password|invalid-credential|invalid-login|invalid-email/.test(c)?'ชื่อหรือรหัสผ่านไม่ถูกต้อง':fbMsg(e);}
- let acc=await loadAcc(cred.user.uid);if(acc==='ERR')return 'โหลดบัญชีไม่สำเร็จ ['+loadErr+'] '+(/permission/i.test(loadErr)?'กฎ Firebase ไม่อนุญาตให้อ่านบัญชี':'เน็ตช้าหรือหลุด ลองใหม่อีกครั้ง');let fresh=false;if(!acc){acc=newAcc(name.trim());fresh=true;}
+ if(await purgedCheck(cred.user))return 'บัญชีนี้ถูกลบโดยแอดมินแล้ว';let acc=await loadAcc(cred.user.uid);if(acc==='ERR')return 'โหลดบัญชีไม่สำเร็จ ['+loadErr+'] '+(/permission/i.test(loadErr)?'กฎ Firebase ไม่อนุญาตให้อ่านบัญชี':'เน็ตช้าหรือหลุด ลองใหม่อีกครั้ง');let fresh=false;if(!acc){acc=newAcc(name.trim());fresh=true;}
  App.id=cred.user.uid;App.acc=fixAcc(acc);App.src='db';if(fresh)await persist();afterAuth();return null;
 }
 async function restore(){
  await capsReady;if(!fbAuth)return false;
  const u=await new Promise(res=>{const off=fbAuth.onAuthStateChanged(x=>{off();res(x);});});
- if(!u)return false;const acc=await loadAcc(u.uid);if(!acc||acc==='ERR')return false;
+ if(!u)return false;if(await purgedCheck(u))return false;const acc=await loadAcc(u.uid);if(!acc||acc==='ERR')return false;
  App.id=u.uid;App.acc=fixAcc(acc);App.src='db';afterAuth();return true;
 }
 const ROOM_NA='ห้องออนไลน์ใช้งานไม่ได้ เพราะเชื่อมต่อ Firebase ไม่สำเร็จ ลองรีเฟรชหน้านี้';
@@ -1086,7 +1088,7 @@ const VIEWS={
   '<div class="rows"><button class="mrow" data-act="go" data-a="gacha"><b>กาชา</b><span>สุ่มการ์ดด้วยเงิน</span></button>'+
   '<button class="mrow" data-act="go" data-a="decks"><b>จัดเด็ค</b><span>'+(d?esc(d.name)+' · '+dTotal(d.cards)+' ใบ':'สร้างเด็ค')+'</span></button>'+
   '<button class="mrow" data-act="recsopen"><b>เด็คแนะนำ</b><span>เด็คที่ผู้เล่นแชร์</span></button><button class="mrow" data-act="go" data-a="index"><b>ดัชนีการ์ด</b><span>'+Object.keys(a.cards).filter(k=>a.cards[k]>0&&CARDS[k]).length+' / '+Object.values(CARDS).filter(c=>!hidden(c,a)).length+' ใบ</span></button>'+
-  '<button class="mrow" data-act="shopopen"><b>ร้านค้า 💎</b><span>'+(myPas()?'พาสซีพ: '+PASSIVES[myPas()].name:'ซื้อพาสซีพด้วยเพชร')+'</span></button><button class="mrow" data-act="go" data-a="code"><b>ใส่โค้ด</b><span>รับไอเทม</span></button>'+
+  ''+(App.src==='db'?'<button class="mrow" data-act="watchopen"><b>ดูการแข่ง 👁</b><span>ดูแมตช์ออนไลน์แบบสด</span></button>':'')+'<button class="mrow" data-act="shopopen"><b>ร้านค้า 💎</b><span>'+(myPas()?'พาสซีพ: '+PASSIVES[myPas()].name:'ซื้อพาสซีพด้วยเพชร')+'</span></button><button class="mrow" data-act="go" data-a="code"><b>ใส่โค้ด</b><span>รับไอเทม</span></button>'+
   '<button class="mrow" data-act="lbopen"><b>อันดับ</b><span>ชนะ อัตราชนะ เงิน แพ้</span></button><button class="mrow" data-act="go" data-a="titles"><b>ฉายา</b><span>'+(titleOf(a)?esc(titleOf(a).name):'ดูวิธีได้รับ')+'</span></button><button class="mrow" data-act="go" data-a="account"><b>บัญชี</b><span>เปลี่ยนรหัสผ่าน</span></button></div></section>';
  },
  index(){
@@ -1153,7 +1155,7 @@ const VIEWS={
   (App.admin?'<button class="btn pri" data-act="go" data-a="admin" style="margin-bottom:12px">เครื่องมือแอดมิน</button>':'')+(App.src==='db'&&App.id?'<p class="muted" style="font-size:12px;word-break:break-all">UID: '+esc(App.id)+'</p>':'')+'<form data-form="pw" class="stack panel"><h3>เปลี่ยนรหัสผ่าน</h3><label class="f">รหัสเดิม<input id="p-old" type="password" autocomplete="current-password" required></label>'+
   '<label class="f">รหัสใหม่<input id="p-new" type="password" autocomplete="new-password" required></label><label class="f">ยืนยันรหัสใหม่<input id="p-new2" type="password" autocomplete="new-password" required></label>'+
   '<div class="err" id="p-msg" role="status"></div><button class="btn pri" type="submit">บันทึกรหัสใหม่</button></form>'+
-  '<div style="margin-top:16px"><button class="btn danger" data-act="logout">ออกจากระบบ</button></div></section>';
+  (App.src==='db'?renameFormH()+deleteFormH():'')+'<div style="margin-top:16px"><button class="btn danger" data-act="logout">ออกจากระบบ</button></div></section>';
  },
  decks(){
   const a=App.acc;if(!a.decks.length){a.decks.push({name:'เด็คใหม่',cards:{}});}
@@ -1508,7 +1510,7 @@ function rowH(P,who,t,V){
  return h+'</div>';
 }
 function renderGameHTML(){
- const V=G.V,me=V.me,P=V.p[me],O=V.p[1-me],myT=V.cur===me&&!V.over,t=tgtSet();
+ const V=G.V,me=V.me,P=V.p[me],O=V.p[1-me],myT=V.cur===me&&!V.over&&!V.spec,t=tgtSet();
  let h='<div class="game"><div class="gside opp'+(t.opP?' tgtp':'')+'"'+(t.opP?' data-act="oppp"':'')+'>'+statusH(O,false,V)+rowH(O,'op',t,V)+'</div>';
  h+='<div class="mid"><span class="turn'+(myT?' mine':'')+'">'+((G.mode==='team'||G.mode==='tv')?teamLbl(V):(V.over?'จบเกม':(V.pend?(V.pend.me?(V.pend.kind==='over'?'มือเต็ม เลือกการ์ด':'เลือกว่าจะปัดไหม'):'รอฝั่งตรงข้ามตัดสินใจ'):(myT?'ตาของคุณ':'รอ '+esc(O.name)))))+' · เทิร์นที่ '+V.turn+'</span><span style="display:flex;gap:6px"><button class="btn sm danger" data-act="sur">'+(G.sur?'ยืนยันยอมแพ้?':'ยอมแพ้')+'</button><button class="btn pri" data-act="endturn"'+(myT&&!V.pend?'':' disabled')+'>จบเทิร์น</button></span><div class="glog">'+V.log.slice(-4).map(esc).join('<br>')+'</div></div>';
  h+='<div class="gside">'+rowH(P,'me',t,V)+statusH(P,true,V)+'</div>';
@@ -1551,7 +1553,9 @@ function syncPrompt(){
     :'<div id="pend-prompt" class="stack" style="text-align:center"><h3>'+esc(q.dn)+' ถูกโจมตี!</h3><p>'+esc(q.an)+' โจมตี '+esc(q.dn)+' (ดาเมจ '+q.dmg+')<br>จะจ่ายพลังงาน '+q.cost+' หน่วย เพื่อปัดการโจมตีนั้นไหม?</p>'+btn+'</div>');}
  }else if(open)closeModal();
 }
-function renderGame(){if(App.view==='game'&&G){try{titleAnn();}catch(e){}$('#main').innerHTML=((G.mode==='team'||G.mode==='tv')?teamBarH():'')+renderGameHTML()+((G.mode==='team'||G.mode==='tv')?teamPanelH():'');syncPrompt();
+function specBarH(){const V=G.V;return '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span>👁 โหมดผู้ชม · <b>'+esc(V.p[0].name)+'</b> vs <b>'+esc(V.p[1].name)+'</b></span><button class="btn sm" data-act="leavegame">ออก</button></div>';}
+function renderGame(){if(App.view==='game'&&G){try{titleAnn();}catch(e){}$('#main').innerHTML=(G.mode==='spec'?specBarH():'')+((G.mode==='team'||G.mode==='tv')?teamBarH():'')+renderGameHTML()+((G.mode==='team'||G.mode==='tv')?teamPanelH():'');syncPrompt();
+ if(G.mode==='spec'){document.querySelectorAll('.mid button').forEach(b=>b.remove());const tl=document.querySelector('.turn');if(tl)tl.textContent=G.V.over?'จบเกม':'ตาของ '+G.V.p[G.V.cur].name+' · เทิร์นที่ '+G.V.turn;}
  try{const nk={};let fire=null;G.V.p.forEach((P,s)=>P.mons.forEach((m,k)=>{if(m&&CARDS[m.cid]&&CARDS[m.cid].rar==='shiny'){const key=s+':'+k;nk[key]=m.cid;if((G.hk||{})[key]!==m.cid)fire=m.cid;}}));G.hk=nk;if(fire)hakiFx({dur:2600,quake:!!CARDS[fire].quake,dark:!!CARDS[fire].dark,smog:!!CARDS[fire].smog});}catch(e){}}}
 // ---------- 2v2 ออนไลน์ (คนจริง 4 คน: เจ้าของห้องคุมเกม) ----------
 // ที่นั่งจริง 0=เจ้าของห้อง 2=เพื่อนร่วมทีม 1,3=ศัตรู ; แต่ละคนเห็นตัวเองเป็นที่นั่ง 0 (หมุนที่นั่ง)
@@ -1662,9 +1666,11 @@ function otSend(a){
  G.room.emit('tact',{a,foe:G.foe}).catch(()=>toast('ส่งคำสั่งไม่สำเร็จ'));G.focus=null;
 }
 // ---------- ออนไลน์ ----------
+function specBroadcast(){}
 function broadcast(){
  if(!G||!G.room||!G.S)return;
  G.room.emit('view',{to:1,v:view(G.S,1),ti:tiMap()}).catch(()=>{});
+ try{specBroadcast();}catch(e){}
 }
 function genCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
 // ---------- จับคู่อัตโนมัติ (ออนไลน์) : n=1v1 e=×2 t=2v2 ----------
@@ -1705,6 +1711,84 @@ async function mmStart(kind){
   m.t2=setTimeout(()=>{if(MM===m){mmCancel();App.roomUI=null;toast('ยังหาผู้เล่นไม่ครบในตอนนี้ ลองใหม่หรือสร้างห้องส่งรหัสให้เพื่อนแทน');if(App.view==='room')render();}},120000);
  }catch(e){mmCancel();App.roomUI=null;toast('จับคู่ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่');if(App.view==='room')render();}
 }
+// ===== ผู้ชมแข่งสด (ออนไลน์) =====
+function liveSet(code,kind){try{G.liveCode=code;const r=fbDb.ref('live/'+code);r.set({a:String(G.S.p[0].name).slice(0,20),b:String(G.S.p[1].name).slice(0,20),k:kind==='e'?'e':'n',ts:Date.now()});try{r.onDisconnect().remove();}catch(e){}}catch(e){}}
+function liveClear(code){try{if(code)fbDb.ref('live/'+code).remove();}catch(e){}}
+function specBroadcast(){
+ if(!G||G.mode!=='host'||!G.room||!G.S)return;
+ if(G.S.over&&G.liveCode){liveClear(G.liveCode);G.liveCode=null;}
+ if(!(G.watch&&Date.now()-G.watch<75000))return;
+ const v=view(G.S,0);v.hand=[];v.hc=[];v.dk={};v.pend=null;
+ G.room.emit('spec',{v,ti:tiMap()}).catch(()=>{});
+}
+function specAttach(room,off){off.push(room.on('watch',m=>{if(m.isMe||!G||G.mode!=='host')return;G.watch=Date.now();specBroadcast();}));}
+async function loadLive(){App.live=null;let L=[];try{const s=await fbDb.ref('live').once('value');s.forEach(c=>{const v=c.val();if(v&&typeof v.a==='string'&&typeof v.b==='string'&&Date.now()-(+v.ts||0)<3*3600e3)L.push({code:c.key,a:v.a,b:v.b,k:v.k,ts:v.ts});});}catch(e){App.live=[];App.liveErr=String((e&&e.code)||e);if(App.view==='watch')render();return;}
+ App.liveErr='';L.sort((x,y)=>y.ts-x.ts);App.live=L;if(App.view==='watch')render();}
+function watchViewH(){
+ const L=App.live;
+ return '<section class="sec" style="max-width:480px"><h2>ดูการแข่ง 👁</h2><p class="sub">ดูแมตช์ออนไลน์แบบสด (1v1 และ ×2) ผู้ชมเห็นสนามและเลือดของทั้งสองฝ่าย แต่ไม่เห็นการ์ดบนมือ และกดเล่นไม่ได้</p>'+
+ '<h3 style="margin:8px 0">แมตช์ที่กำลังแข่ง</h3>'+
+ (L===null||L===undefined?'<p class="muted">กำลังโหลด…</p>':(App.liveErr?'<p class="err">โหลดรายการไม่ได้ ['+esc(App.liveErr)+'] ลองใส่รหัสห้องด้านล่างแทน</p>':(L.length?L.map(x=>'<div class="panel" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+esc(x.a)+'</b> vs <b>'+esc(x.b)+'</b>'+(x.k==='e'?' <span class="chip" style="font-size:11px">×2</span>':'')+'<div class="muted" style="font-size:12px">ห้อง '+esc(x.code)+'</div></div><button class="btn pri sm" data-act="watchjoin" data-a="'+esc(x.code)+'">ดู</button></div>').join(''):'<p class="muted">ตอนนี้ยังไม่มีแมตช์</p>')))+
+ '<button class="btn" data-act="watchopen" style="margin:6px 0 14px">รีเฟรชรายการ</button>'+
+ '<form data-form="watch" class="stack panel"><h3>เข้าดูด้วยรหัสห้อง</h3><label class="f">รหัสห้อง<input id="w-code" maxlength="6" autocomplete="off" placeholder="เช่น k4x9a"></label><div class="err" id="w-msg" role="status"></div><button class="btn pri" type="submit">เข้าดู</button></form>'+
+ '<div style="margin-top:12px"><button class="btn" data-act="home">กลับ</button></div></section>';
+}
+document.addEventListener('submit',async e=>{if(!e.target.dataset||e.target.dataset.form!=='watch')return;e.preventDefault();const m=$('#w-msg');m.className='err';m.textContent='กำลังเชื่อมต่อ…';const r=await watchJoin($('#w-code').value);if(r)m.textContent=r;});
+async function watchJoin(code){
+ code=String(code||'').trim().toLowerCase();if(!/^[a-z0-9]{3,6}$/.test(code))return 'รหัสห้องไม่ถูกต้อง';
+ if(G)return 'กำลังอยู่ในเกม';
+ try{
+  const room=await CAPS.room.join('cg-'+code),off=[];let got=false,tm=0,iv=0;
+  const cleanup=()=>{clearInterval(iv);clearTimeout(tm);off.forEach(f=>f());room.leave().catch(()=>{});};
+  const beat=()=>room.emit('watch',{n:App.acc.name}).catch(()=>{});
+  off.push(room.on('spec',m=>{
+   if(m.isMe||!m.data||!m.data.v||!m.data.v.p)return;tiMerge(m.data.ti);got=true;clearTimeout(tm);
+   if(!G||G.mode!=='spec'){G=newG('spec',{me:0,room,cleanup});App.view='game';}
+   G.V=m.data.v;G.V.spec=1;renderTop();renderGame();
+   if(G.V.over&&!G.shownOver){G.shownOver=1;const w=G.V.p[G.V.over.winner];openModal('<div class="over stack" style="text-align:center"><div class="big-t win">จบเกม</div><div>ผู้ชนะ: <b>'+esc(w?w.name:'-')+'</b></div><div class="muted">'+esc(G.V.over.reason||'')+'</div><button class="btn pri" data-act="leavegame">ออกจากการรับชม</button></div>');}
+  }));
+  iv=setInterval(beat,20000);beat();
+  tm=setTimeout(()=>{if(!got){cleanup();toast('ไม่พบการแข่งในห้องนี้ (ห้องยังไม่เริ่มเกม หรือรหัสผิด)');if(App.view==='watch')render();}},9000);
+  return null;
+ }catch(e){return 'เข้าห้องไม่สำเร็จ';}
+}
+// ===== เปลี่ยนชื่อไอดี / ลบไอดี =====
+async function purgedCheck(u){
+ try{const s=await fbDb.ref('deleted/'+u.uid).once('value');if(!s.exists())return false;}catch(e){return false;}
+ try{await u.delete();}catch(e){}try{await fbAuth.signOut();}catch(e){}return true;
+}
+function renameFormH(){return '<form data-form="ren" class="stack panel" style="margin-top:12px"><h3>เปลี่ยนชื่อไอดี</h3><p class="muted" style="font-size:13px">ชื่อเดิมจะว่างให้คนอื่นใช้ได้ ข้อมูลทั้งหมดของคุณย้ายตามไปด้วย</p><label class="f">ชื่อใหม่ (2–16 ตัวอักษร)<input id="rn-name" maxlength="16" autocomplete="off" required></label><label class="f">รหัสผ่านปัจจุบัน<input id="rn-pw" type="password" autocomplete="current-password" required></label><div class="err" id="rn-msg" role="status"></div><button class="btn pri" type="submit">เปลี่ยนชื่อ</button></form>';}
+function deleteFormH(){return '<form data-form="del" class="stack panel" style="margin-top:12px;border-color:#a94b4b"><h3 style="color:#ff8f8f">ลบไอดีถาวร</h3><p class="muted" style="font-size:13px">ลบบัญชี เงิน เพชร การ์ด เด็ค และสถิติทั้งหมด กู้คืนไม่ได้ ชื่อนี้จะว่างให้ใช้สมัครใหม่ได้</p><label class="f">รหัสผ่านปัจจุบัน<input id="dl-pw" type="password" autocomplete="current-password" required></label><label class="f">พิมพ์คำว่า ลบไอดี เพื่อยืนยัน<input id="dl-ok" autocomplete="off" required></label><div class="err" id="dl-msg" role="status"></div><button class="btn danger" type="submit">ลบไอดีของฉัน</button></form>';}
+async function reauthMe(pw){const u=fbAuth&&fbAuth.currentUser;if(!u)return 'ยังไม่ได้ล็อกอิน';
+ try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(await fbEmail(App.acc.name),await fbPass(pw)));}catch(e){return /too-many/.test((e&&e.code)||'')?fbMsg(e):'รหัสผ่านไม่ถูกต้อง';}return null;}
+async function renameMe(nn,pw){
+ nn=String(nn||'').trim();if(nn.length<2||nn.length>16)return 'ชื่อต้องยาว 2–16 ตัวอักษร';
+ if(nn===App.acc.name)return 'ชื่อนี้เป็นชื่อปัจจุบันอยู่แล้ว';
+ const r=await reauthMe(pw);if(r)return r;
+ const u=fbAuth.currentUser;
+ try{await u.updateEmail(await fbEmail(nn));}catch(e){const c=(e&&e.code)||'';return c==='auth/email-already-in-use'?'ชื่อนี้ถูกใช้แล้ว ลองชื่ออื่น':fbMsg(e);}
+ App.acc.name=nn;await persist();try{await lbPushNow();}catch(e){}renderTop();return null;
+}
+async function deleteMe(pw){
+ const r=await reauthMe(pw);if(r)return r;
+ const u=fbAuth.currentUser,uid=App.id;
+ try{await saveQ;}catch(e){}
+ try{await fbDb.ref('accounts/'+uid).remove();await fbDb.ref('leaderboard/'+uid).remove();await fbDb.ref('gifts/'+uid).remove();}catch(e){return 'ลบข้อมูลไม่สำเร็จ ['+((e&&e.code)||'')+'] ลองใหม่';}
+ try{await u.delete();}catch(e){return 'ลบข้อมูลแล้วแต่ลบล็อกอินไม่สำเร็จ ออกจากระบบแล้วลองลบอีกครั้ง';}
+ try{stopGifts();}catch(e){}if(G&&G.cleanup)G.cleanup();G=null;App.acc=null;App.id=null;App.ed=null;App.tab='login';lsDel('cg_sess');go('auth');authNote();toast('ลบไอดีเรียบร้อยแล้ว');return null;
+}
+async function adminDelete(uid){
+ await fbDb.ref('deleted/'+uid).set({ts:Date.now()});
+ try{await fbDb.ref('accounts/'+uid).remove();}catch(e){}try{await fbDb.ref('leaderboard/'+uid).remove();}catch(e){}try{await fbDb.ref('gifts/'+uid).remove();}catch(e){}
+}
+document.addEventListener('submit',async e=>{
+ const f=e.target.dataset&&e.target.dataset.form;if(f!=='ren'&&f!=='del')return;e.preventDefault();
+ const m=$(f==='ren'?'#rn-msg':'#dl-msg');m.className='err';m.textContent='กำลังดำเนินการ…';
+ try{
+  if(f==='ren'){const r=await renameMe($('#rn-name').value,$('#rn-pw').value);if(r){m.textContent=r;return;}toast('เปลี่ยนชื่อเป็น '+App.acc.name+' แล้ว');render();}
+  else{if($('#dl-ok').value.trim()!=='ลบไอดี'){m.textContent='พิมพ์คำว่า ลบไอดี ให้ตรง';return;}const r=await deleteMe($('#dl-pw').value);if(r)m.textContent=r;}
+ }catch(er){m.textContent='เกิดข้อผิดพลาด: '+((er&&er.message)||er);}
+});
 async function roomHost(codeArg,kind){
  kind=kind==='e'||kind==='t'?kind:'n';const d=activeDeck();if(deckCheck(d.cards,App.acc.cards))return;
  const code=codeArg||genCode();App.roomUI={code,role:'host',kind,status:'กำลังเปิดห้อง…'};render();
@@ -1747,10 +1831,11 @@ async function roomHost(codeArg,kind){
    if(dk.length<MINDECK||dk.length>MAXDECK||dk.length!==m.data.deck.length||dRangers(cnt)>MAXRANGER||Object.keys(cnt).some(x=>cnt[x]>maxCopy(CARDS[x]))){room.emit('view',{to:1,rej:'เด็คของคุณไม่ถูกต้องตามกติกา'}).catch(()=>{});return;}
    App.roomUI.started=true;
    const S=newGame([{name:App.acc.name,deck:g.deck,pas:g.pas,atkb:g.atkb},{name:String(m.data.name||'เพื่อน').slice(0,16),deck:dk,pas:typeof m.data.pas==='string'?m.data.pas:null,atkb:(TFX[m.data.ti]||{}).a||0}],{first:Math.random()<.5?0:1,mult:kind==='e'?2:1});
-   G=newG('host',{S,room,guestPeer:m.peer,cleanup:()=>{off.forEach(f=>f());room.leave().catch(()=>{});App.roomUI=null;}});
-   G.V=view(S,0);App.view='game';render();broadcast();
+   G=newG('host',{S,room,guestPeer:m.peer,cleanup:()=>{liveClear(code);off.forEach(f=>f());room.leave().catch(()=>{});App.roomUI=null;}});
+   G.V=view(S,0);App.view='game';render();broadcast();try{liveSet(code,kind);}catch(e){}
    off.push(room.onPeers(ch=>{if(G&&G.mode==='host'&&!G.done&&ch.left.some(p=>p.peer===G.guestPeer)){toast('เพื่อนหลุดจากห้อง');}}));
   }));
+  specAttach(room,off);
   off.push(room.on('act',m=>{
    if(!G||G.mode!=='host'||m.peer!==G.guestPeer||!m.data||!m.data.a)return;
    const a=m.data.a;if(typeof a!=='object')return;
@@ -1945,6 +2030,7 @@ VIEWS.admin=function(){
   '<form data-form="adm" class="stack panel" style="margin-top:12px">'+who+
   '<label class="f">จำนวนเงิน (ใส่ติดลบเพื่อหักเงิน)<input id="ad-money" type="number" inputmode="numeric" placeholder="เช่น 100000"></label><button class="btn pri" type="submit" data-kind="money">เสกเงิน</button>'+
   '<label class="f">จำนวนเพชร 💎 (ใส่ติดลบเพื่อลดเพชร)<input id="ad-gems" type="number" inputmode="numeric" placeholder="เช่น 100"></label><button class="btn pri" type="submit" data-kind="gems">เสก/ลดเพชร</button>'+
+  '<button class="btn danger" type="submit" data-kind="deluser">ลบไอดีผู้เล่นที่เลือก (กดสองครั้งเพื่อยืนยัน)</button>'+
   '<label class="f">ฉายาแข่งขัน<select id="ad-title">'+TITLES.filter(t=>t.grant).map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join('')+'</select></label><button class="btn pri" type="submit" data-kind="title">มอบฉายา</button><button class="btn" type="submit" data-kind="untitle">ถอนฉายา</button>'+
   '<label class="f">การ์ด<select id="ad-card">'+cs+'</select></label><label class="f">จำนวนใบ<input id="ad-qty" type="number" inputmode="numeric" value="1" min="1" max="100"></label><button class="btn pri" type="submit" data-kind="card">เสกการ์ด</button>'+
   '<div class="err" id="ad-msg" role="status"></div></form><div style="margin-top:12px"><button class="btn" data-act="account">กลับ</button></div></section>';
@@ -1956,6 +2042,7 @@ document.addEventListener('submit',async e=>{
  try{let g;
   if(kind==='money'){const n=Math.trunc(Number($('#ad-money').value));if(!n||Math.abs(n)>1e9){m.textContent='ใส่จำนวนเงิน (ไม่เกิน 1,000,000,000)';return;}g={money:n};}
   else if(kind==='gems'){const n=Math.trunc(Number($('#ad-gems').value));if(!n||Math.abs(n)>1e6){m.textContent='ใส่จำนวนเพชร (ไม่เกิน 1,000,000)';return;}g={gems:n};}
+  else if(kind==='deluser'){if(uid===App.id){m.textContent='ลบไอดีตัวเองให้ไปที่หน้าบัญชี';return;}const nm=(App.players||[]).find(p=>p.uid===uid);if(window._delArm!==uid){window._delArm=uid;setTimeout(()=>{if(window._delArm===uid)window._delArm=null;},8000);m.textContent='กดปุ่มลบอีกครั้งภายใน 8 วินาทีเพื่อยืนยันลบไอดี '+(nm?nm.name:'')+' (ถาวร)';return;}window._delArm=null;await adminDelete(uid);App.players=(App.players||[]).filter(p=>p.uid!==uid);m.className='okm';m.textContent='ลบไอดี '+(nm?nm.name:'')+' แล้ว (ถ้าเขาออนไลน์อยู่จะถูกเด้งออก)';if(App.view==='admin')render();return;}
   else if(kind==='title'||kind==='untitle'){g=kind==='title'?{title:$('#ad-title').value}:{untitle:$('#ad-title').value};}
   else{const q=Math.trunc(Number($('#ad-qty').value));if(!(q>=1&&q<=100)){m.textContent='จำนวนใบ 1–100';return;}g={cards:{[$('#ad-card').value]:q}};}
   await adminGive(uid,g);m.className='okm';m.textContent='เสกแล้ว'+(uid===App.id?' (เข้าบัญชีคุณแล้ว)':' (เข้าบัญชีเขาตอนเปิดเกม)');
@@ -1967,6 +2054,8 @@ ACTIONS.shopset=async function(){const ids=[...document.querySelectorAll('.shp-c
  if(!ids.length){if(m)m.textContent='เลือกอย่างน้อย 1 อย่าง';return;}
  try{await fbDb.ref('shop/pick').set({day:dayKey(),ids});App.shopOv={day:dayKey(),ids};render();}catch(e){if(m)m.textContent='ทำไม่สำเร็จ ต้องวางกฎ Firebase ใหม่ (rules_full.json)';}};
 ACTIONS.shopclear=async function(){const m=$('#shp-msg');try{await fbDb.ref('shop/pick').remove();App.shopOv=null;render();}catch(e){if(m)m.textContent='ทำไม่สำเร็จ ต้องวางกฎ Firebase ใหม่ (rules_full.json)';}};
+
+VIEWS.watch=watchViewH;ACTIONS.watchopen=function(){if(App.view!=='watch')go('watch');App.live=null;render();loadLive();};ACTIONS.watchjoin=function(a){watchJoin(a);};
 (async function boot(){
  render();authNote();
  if(await restore()){go('home');}
