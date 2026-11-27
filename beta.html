@@ -845,9 +845,9 @@ function gemLine(g){return g?'<div>ได้รับเพชร <b class="win"
 const AI_NAME={easy:'ง่าย',normal:'ปกติ',hard:'ยาก',nightmare:'ฝันร้าย',xtreme:'ฝันเปียก'};
 // ---------- กาชา ----------
 const GACHA={
- basic:{name:'กาชาพื้นฐาน',one:250,ten:2250,rates:{base:70,rare:15,epic:10,regen:3,ranger:2}},
- ranger:{name:'กาชาเรนเจอร์',one:1000,ten:9000,rates:{base:45,rare:25,epic:20,regen:5,ranger:5}},
- kono:{name:'กาชา KonoSuba',one:500,ten:5000,n:11,pack:'kono',rates:{base:80,rare:10,epic:9,regen:0.8,ranger:0.2}},
+ basic:{name:'กาชาพื้นฐาน',one:250,ten:2250,h:100,hund:22500,rates:{base:70,rare:15,epic:10,regen:3,ranger:2}},
+ ranger:{name:'กาชาเรนเจอร์',one:1000,ten:9000,h:100,hund:90000,rates:{base:45,rare:25,epic:20,regen:5,ranger:5}},
+ kono:{name:'กาชา KonoSuba',one:500,ten:5000,n:11,h:110,hund:50000,pack:'kono',rates:{base:80,rare:10,epic:9,regen:0.8,ranger:0.2}},
  tv:{name:'กาชา TV Man',off:true,one:450,ten:4500,n:11,pack:'tv',rates:{base:80,rare:10,epic:9,regen:0.8,ranger:0.2}}
 };
 function rollGacha(rates,pack){for(const c of SECRET){if((c.pack||'')===(pack||'')&&Math.random()<c.secret)return c.id;}const PL=pack?PPOOL[pack]:POOL;const ks=RAR.filter(k=>PL[k].length&&rates[k]>0);let tot=0;ks.forEach(k=>{tot+=rates[k];});let t=Math.random()*tot,r=ks[ks.length-1];for(const k of ks){if((t-=rates[k])<0){r=k;break;}}const p=PL[r];return p[Math.floor(Math.random()*p.length)];}
@@ -1181,7 +1181,7 @@ const VIEWS={
  },
  gacha(){
   const mk=(k)=>{const g=GACHA[k];return '<div class="panel stack"><h3>'+g.name+'</h3><table class="rates">'+(()=>{const ks=RAR.filter(r=>g.rates[r]>0&&(!g.pack||PPOOL[g.pack][r].length)),tot=ks.reduce((x,r)=>x+g.rates[r],0);return ks.map(r=>'<tr><td><i class="dot" style="--rc:var(--r-'+r+')"></i>'+RARN[r]+'</td><td>'+(g.pack?+(g.rates[r]/tot*100).toFixed(2):g.rates[r])+'%</td></tr>').join('');})()+'</table>'+(g.pack?'<p class="muted" style="font-size:13px">การ์ดในตู้นี้ออกเฉพาะตู้นี้เท่านั้น: '+RAR.flatMap(r=>PPOOL[g.pack][r]).map(id=>esc(CARDS[id].name)).join(' · ')+' · และการ์ดลับ</p>':'')+
-   '<button class="btn pri" data-act="pull" data-a="'+k+'" data-b="1">สุ่ม 1 ครั้ง · '+fmt(g.one)+'</button><button class="btn" data-act="pull" data-a="'+k+'" data-b="'+(g.n||10)+'">สุ่ม '+(g.n||10)+' ครั้ง · '+fmt(g.ten)+'</button></div>';};
+   '<button class="btn pri" data-act="pull" data-a="'+k+'" data-b="1">สุ่ม 1 ครั้ง · '+fmt(g.one)+'</button><button class="btn" data-act="pull" data-a="'+k+'" data-b="'+(g.n||10)+'">สุ่ม '+(g.n||10)+' ครั้ง · '+fmt(g.ten)+'</button>'+(g.h?'<button class="btn" data-act="pull" data-a="'+k+'" data-b="'+g.h+'">สุ่ม '+g.h+' ครั้ง · '+fmt(g.hund)+'</button>':'')+'</div>';};
   return '<section class="sec"><h2>กาชา</h2><p class="sub">เงินของคุณ '+fmt(App.acc.money)+'</p>'+'<div class="two">'+mk('basic')+mk('ranger')+'</div><div style="margin-top:14px">'+mk('kono')+'</div>'+(GACHA.tv.off?'<p class="muted" style="margin-top:14px">ชุด TV Man เป็นการ์ด Limited ตอนนี้ไม่มีในตู้กาชา</p>':'<div style="margin-top:14px">'+mk('tv')+'</div>')+'</section>';
  },
  code(){
@@ -1415,7 +1415,7 @@ function hakiFx(o){
 let pulling=false;
 async function pull(b,n){
  if(pulling)return;
- const g=GACHA[b];if(!g||g.off)return;const cost=n===(g.n||10)?g.ten:g.one,a=App.acc;
+ const g=GACHA[b];if(!g||g.off)return;if(n!==1&&n!==(g.n||10)&&n!==g.h)return;const cost=n===1?g.one:n===g.h?g.hund:g.ten,a=App.acc;
  if(a.money<cost){toast('เงินไม่พอ');return;}
  const ids=[];for(let i=0;i<n;i++)ids.push(rollGacha(g.rates,g.pack));
  const sns=[];pulling=true;
@@ -1426,7 +1426,8 @@ async function pull(b,n){
  persist();renderTop();
  const hi=res.filter(r=>['regen','ranger'].includes(CARDS[r.id].rar)).length;
  const shy=res.find(r=>fxHas(r.id));
- const show=()=>openModal('<h3>'+g.name+'</h3><p class="muted">ได้การ์ด '+n+' ใบ'+(hi?' · มีระดับรีเจ้นขึ้นไป '+hi+' ใบ':'')+'</p><div class="pull">'+res.map(r=>'<button class="tile" data-act="card" data-a="'+r.id+'">'+cardH(r.id,{isNew:r.isNew,sn:r.sn})+'</button>').join('')+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="pull" data-a="'+b+'" data-b="'+n+'">สุ่มอีกครั้ง · '+fmt(cost)+'</button><button class="btn" data-act="close">ปิด</button></div>');
+ let shown=res;if(n>20){const m={},o=[];res.forEach(r=>{if(r.sn!=null){o.push(r);return;}const q=m[r.id];if(q){q.c++;q.isNew=q.isNew||r.isNew;}else{m[r.id]=Object.assign({c:1},r);o.push(m[r.id]);}});const rk=q=>{const x=CARDS[q.id].rar;return x==='shiny'||x==='art'?9:RAR.indexOf(x);};o.sort((x,y)=>rk(y)-rk(x));shown=o;}
+ const show=()=>openModal('<h3>'+g.name+'</h3><p class="muted">ได้การ์ด '+n+' ใบ'+(n>20?' ('+shown.length+' แบบ)':'')+(hi?' · มีระดับรีเจ้นขึ้นไป '+hi+' ใบ':'')+'</p><div class="pull">'+shown.map(r=>'<button class="tile" data-act="card" data-a="'+r.id+'">'+cardH(r.id,{isNew:r.isNew,sn:r.sn,badge:r.c>1?'×'+r.c:''})+'</button>').join('')+'</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="pull" data-a="'+b+'" data-b="'+n+'">สุ่มอีกครั้ง · '+fmt(cost)+'</button><button class="btn" data-act="close">ปิด</button></div>');
  if(shy)hakiFx(Object.assign({card:shy.id,sn:shy.sn,onClose:show},fxOf(shy.id)));else show();
  if(App.view==='gacha')render();
 }
