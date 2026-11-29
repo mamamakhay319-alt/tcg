@@ -2390,7 +2390,7 @@ async function trClaim(t){const me=App.id,role=t.a===me?'a':t.b===me?'b':null;if
  const v=(await fbDb.ref('trades/'+t.id).once('value')).val();
  if(v&&v.ra&&v.rb){try{await fbDb.ref('trades/'+t.id).remove();await fbDb.ref('tradeix/'+t.a+'/'+t.id).remove();await fbDb.ref('tradeix/'+t.b+'/'+t.id).remove();}catch(e){}}}
 async function trMove(tid,from,to,who){const me=App.id;
- try{const r=await fbDb.ref('trades/'+tid).transaction(n=>{if(!n||n.st!==from||(who&&n[who]!==me))return;n.st=to;return n;});
+ try{const r=await fbDb.ref('trades/'+tid).transaction(n=>{if(n===null)return {};if(!n||n.st!==from||(who&&n[who]!==me))return;n.st=to;return n;});
   if(!r.committed){toast('สถานะเปลี่ยนไปแล้ว รีเฟรชรายการ');}}catch(e){toast('ทำไม่สำเร็จ ('+((e&&e.code)||'ตรวจเน็ต/กฎ Firebase')+')');}
  await trLoad();}
 const trMe=()=>({id:App.id});
@@ -2438,7 +2438,7 @@ ACTIONS.trsend=async function(){const B=App.trb,a=App.acc;if(!B||B.busy)return;c
  B.busy=true;trTake(a,p);await persist();renderTop();
  try{
   if(B.mode==='new'){const tid=trId();await fbDb.ref('trades/'+tid).set({a:me,an:a.name,b:B.to.uid,bn:B.to.name,st:'open',oa:p,ts:Date.now()});await fbDb.ref('tradeix/'+me+'/'+tid).set(1);await fbDb.ref('tradeix/'+B.to.uid+'/'+tid).set(1);}
-  else{const r=await fbDb.ref('trades/'+B.tid).transaction(n=>{if(!n||n.st!=='open'||n.b!==me)return;n.st='counter';n.ob=p;return n;});if(!r.committed)throw new Error('gone');}
+  else{const r=await fbDb.ref('trades/'+B.tid).transaction(n=>{if(n===null)return {};if(!n||n.st!=='open'||n.b!==me)return;n.st='counter';n.ob=p;return n;});if(!r.committed)throw new Error('gone');}
  }catch(e){trGive(a,p);await persist();renderTop();B.busy=false;toast('ส่งไม่สำเร็จ ('+((e&&e.code)||'ข้อเสนอถูกยกเลิกแล้วหรือกฎ Firebase ยังไม่ได้วาง')+') ของถูกคืนแล้ว');return;}
  App.trb=null;toast('ส่งข้อเสนอแล้ว');go('trade');trLoad();};
 ACTIONS.trcancel=function(tid){trMove(tid,'open','cancelled','a');};
