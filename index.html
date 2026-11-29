@@ -489,6 +489,12 @@ function titleOf(a){const t=TITLES.find(x=>x.id===(a&&a.title));return t&&titleO
 const TI={};
 function tiSet(n,t){if(!n)return;if(TITLES.some(x=>x.id===t))TI[n]=t;else delete TI[n];}
 function tiMap(){const o=Object.assign({},TI),m=titleOf(App.acc);o[App.acc.name]=m?m.id:'';return o;}
+const SNR={};
+function snMine(){const a=App.acc,o={};if(!a||!a.sn)return o;for(const id in a.sn){const v=topSn(a,id);if(v!=null)o[id]=v;}return o;}
+function snSet(n,m){if(!n)return;if(!m||typeof m!=='object'){delete SNR[n];return;}const o={};for(const id in m){if(CARDS[id]&&isSer(id)&&Number.isInteger(m[id])&&m[id]>=0&&m[id]<1e7)o[id]=m[id];}SNR[n]=o;}
+function snMap(){const o=Object.assign({},SNR);o[App.acc.name]=snMine();return o;}
+function snMerge(m){if(m&&typeof m==='object')for(const n in m)if(n!==App.acc.name)snSet(String(n).slice(0,16),m[n]);}
+function snOf(n,id){if(!isSer(id))return null;if(App.acc&&n===App.acc.name)return topSn(App.acc,id);const r=SNR[n];return r&&r[id]!=null?r[id]:null;}
 function tiMerge(m){if(m&&typeof m==='object')for(const n in m)if(n!==App.acc.name)tiSet(String(n).slice(0,16),m[n]);}
 function nameH(n){const id=n===App.acc.name?(titleOf(App.acc)||{}).id:TI[n],t=TITLES.find(x=>x.id===id);return esc(n)+(t?' <span class="'+t.cls+'" style="font-size:12px">'+esc(t.name)+'</span>':'');}
 function titleAnn(){if(!G||G.ann||!G.V||!G.V.p)return;G.ann=1;const L=[];G.V.p.forEach(P=>{const n=P&&P.name;if(!n||n===App.acc.name)return;const t=TITLES.find(x=>x.grant&&x.id===TI[n]);if(t&&!L.some(y=>y.n===n))L.push({n,t});});if(!L.length)return;
@@ -1784,9 +1790,9 @@ function rowH(P,who,t,V){
  P.mons.forEach((m,i)=>{
   if(!m){h+='<button class="slot empty'+(t[who][i]?' tgt':'')+'" data-act="slot" data-a="'+who+'" data-b="'+i+'" aria-label="ช่องว่าง">ว่าง</button>';return;}
   const sel=own&&G.sel&&G.sel.k==='mon'&&G.sel.i===i;
-  h+='<button class="slot'+(m.can&&own?' ready':'')+(sel?' sel':'')+(t[who][i]?' tgt':'')+'" data-act="slot" data-a="'+who+'" data-b="'+i+'">'+cardH(m.cid,{st:{atk:m.atk,hp:m.hp,maxhp:m.maxhp,def:m.def},eq:m.eq,badge:m.dis?'ปิด':(m.nab?'ปิดสกิล':(m.burn?'🔥'+m.burn:'')+(m.bleed?'🩸'+m.bleed:'')+(m.psn?'☠'+m.psn:''))})+'</button>';
+  h+='<button class="slot'+(m.can&&own?' ready':'')+(sel?' sel':'')+(t[who][i]?' tgt':'')+'" data-act="slot" data-a="'+who+'" data-b="'+i+'">'+cardH(m.cid,{sn:snOf(P.name,m.cid),st:{atk:m.atk,hp:m.hp,maxhp:m.maxhp,def:m.def},eq:m.eq,badge:m.dis?'ปิด':(m.nab?'ปิดสกิล':(m.burn?'🔥'+m.burn:'')+(m.bleed?'🩸'+m.bleed:'')+(m.psn?'☠'+m.psn:''))})+'</button>';
  });
- h+=P.terr?'<button class="slot'+(t.opT&&who==='op'?' tgt':'')+'" data-act="terr" data-a="'+who+'">'+cardH(P.terr,{badge:P.terrDis?'ปิด':(P.terrT?'เหลือ '+P.terrT:'')})+'</button>':'<div class="slot empty">อาณาเขต</div>';
+ h+=P.terr?'<button class="slot'+(t.opT&&who==='op'?' tgt':'')+'" data-act="terr" data-a="'+who+'">'+cardH(P.terr,{sn:snOf(P.name,P.terr),badge:P.terrDis?'ปิด':(P.terrT?'เหลือ '+P.terrT:'')})+'</button>':'<div class="slot empty">อาณาเขต</div>';
  return h+'</div>';
 }
 function renderGameHTML(){
@@ -1870,7 +1876,7 @@ function otSnap(H,h){
 }
 function otBroadcast(H){
  for(let s=0;s<4;s++){if(!H.T.hum[s])continue;const sn=otSnap(H,s);
-  if(s===0)otApply(sn);else if(H.T.net[s])H.room.emit('tview',{to:H.T.net[s],snap:sn,ti:tiMap()}).catch(()=>{});}
+  if(s===0)otApply(sn);else if(H.T.net[s])H.room.emit('tview',{to:H.T.net[s],snap:sn,ti:tiMap(),sn:snMap()}).catch(()=>{});}
 }
 function otTick(H){
  if(G.H!==H)return;clearTimeout(H.timer);const T=H.T;otBroadcast(H);
@@ -1951,7 +1957,7 @@ function otSend(a){
 function specBroadcast(){}
 function broadcast(){
  if(!G||!G.room||!G.S)return;
- G.room.emit('view',{to:1,v:view(G.S,1),ti:tiMap()}).catch(()=>{});
+ G.room.emit('view',{to:1,v:view(G.S,1),ti:tiMap(),sn:snMap()}).catch(()=>{});
  try{specBroadcast();}catch(e){}
 }
 function genCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
@@ -2001,7 +2007,7 @@ function specBroadcast(){
  if(G.S.over&&G.liveCode){liveClear(G.liveCode);G.liveCode=null;}
  if(!(G.watch&&Date.now()-G.watch<75000))return;
  const v=view(G.S,0);v.hand=[];v.hc=[];v.dk={};v.pend=null;
- G.room.emit('spec',{v,ti:tiMap()}).catch(()=>{});
+ G.room.emit('spec',{v,ti:tiMap(),sn:snMap()}).catch(()=>{});
 }
 function specAttach(room,off){off.push(room.on('watch',m=>{if(m.isMe||!G||G.mode!=='host')return;G.watch=Date.now();specBroadcast();}));}
 async function loadLive(){App.live=null;let L=[];try{const s=await fbDb.ref('live').once('value');s.forEach(c=>{const v=c.val();if(v&&typeof v.a==='string'&&typeof v.b==='string'&&Date.now()-(+v.ts||0)<3*3600e3)L.push({code:c.key,a:v.a,b:v.b,k:v.k,ts:v.ts});});}catch(e){App.live=[];App.liveErr=String((e&&e.code)||e);if(App.view==='watch')render();return;}
@@ -2024,7 +2030,7 @@ async function watchJoin(code){
   const cleanup=()=>{clearInterval(iv);clearTimeout(tm);off.forEach(f=>f());room.leave().catch(()=>{});};
   const beat=()=>room.emit('watch',{n:App.acc.name}).catch(()=>{});
   off.push(room.on('spec',m=>{
-   if(m.isMe||!m.data||!m.data.v||!m.data.v.p)return;tiMerge(m.data.ti);got=true;clearTimeout(tm);
+   if(m.isMe||!m.data||!m.data.v||!m.data.v.p)return;tiMerge(m.data.ti);snMerge(m.data.sn);got=true;clearTimeout(tm);
    if(!G||G.mode!=='spec'){G=newG('spec',{me:0,room,cleanup});App.view='game';}
    G.V=m.data.v;G.V.spec=1;renderTop();renderGame();
    if(G.V.over&&!G.shownOver){G.shownOver=1;const w=G.V.p[G.V.over.winner];openModal('<div class="over stack" style="text-align:center"><div class="big-t win">จบเกม</div><div>ผู้ชนะ: <b>'+esc(w?w.name:'-')+'</b></div><div class="muted">'+esc(G.V.over.reason||'')+'</div><button class="btn pri" data-act="leavegame">ออกจากการรับชม</button></div>');}
@@ -2081,7 +2087,7 @@ async function roomHost(codeArg,kind){
    const lobby=[];App.roomUI.lobby=lobby;
    const upd=()=>{if(App.roomUI&&!App.roomUI.started){App.roomUI.status='รอผู้เล่น '+(lobby.length+1)+'/4 (คนแรกที่เข้าเป็นเพื่อนร่วมทีม)';if(App.view==='room')render();}};
    off.push(room.on('hello',m=>{
-    if(m.isMe||m.sameTab||!m.data||!App.roomUI)return;tiSet(String(m.data.name||'').slice(0,16),m.data.ti);
+    if(m.isMe||m.sameTab||!m.data||!App.roomUI)return;tiSet(String(m.data.name||'').slice(0,16),m.data.ti);snSet(String(m.data.name||'').slice(0,16),m.data.sn);
     if(App.roomUI.started){if(G&&G.H&&!G.H.T.net.includes(m.peer))room.emit('tview',{to:m.peer,rej:'เกมเริ่มไปแล้ว'}).catch(()=>{});return;}
     if(lobby.some(x=>x.peer===m.peer))return;
     const dk=Array.isArray(m.data.deck)?m.data.deck.filter(x=>typeof x==='string'&&CARDS[x]):[];
@@ -2107,7 +2113,7 @@ async function roomHost(codeArg,kind){
    return;
   }
   off.push(room.on('hello',m=>{
-   if(m.isMe||m.sameTab||(App.roomUI&&App.roomUI.started)||!m.data)return;tiSet(String(m.data.name||'').slice(0,16),m.data.ti);
+   if(m.isMe||m.sameTab||(App.roomUI&&App.roomUI.started)||!m.data)return;tiSet(String(m.data.name||'').slice(0,16),m.data.ti);snSet(String(m.data.name||'').slice(0,16),m.data.sn);
    const dk=Array.isArray(m.data.deck)?m.data.deck.filter(x=>typeof x==='string'&&CARDS[x]):[];
    const cnt={};dk.forEach(x=>cnt[x]=(cnt[x]||0)+1);
    if(dk.length<MINDECK||dk.length>MAXDECK||dk.length!==m.data.deck.length||dRangers(cnt)>MAXRANGER||Object.keys(cnt).some(x=>cnt[x]>maxCopy(CARDS[x]))){room.emit('view',{to:1,rej:'เด็คของคุณไม่ถูกต้องตามกติกา'}).catch(()=>{});return;}
@@ -2135,10 +2141,10 @@ async function roomJoin(code){
  try{
   const room=await CAPS.room.join('cg-'+code),off=[];let tries=0,timer=0;
   const hello=()=>{if(G&&(G.mode==='guest'||G.mode==='tv'))return;if(++tries>12){App.roomUI&&(App.roomUI.status='ไม่พบโฮสต์ ตรวจรหัสห้องแล้วลองใหม่');if(App.view==='room')render();return;}
-   room.emit('hello',{name:App.acc.name,ti:(titleOf(App.acc)||{}).id||'',pas:myPas(),deck:deckList(d.cards)}).catch(()=>{});timer=setTimeout(hello,2500);};
+   room.emit('hello',{name:App.acc.name,ti:(titleOf(App.acc)||{}).id||'',sn:snMine(),pas:myPas(),deck:deckList(d.cards)}).catch(()=>{});timer=setTimeout(hello,2500);};
   const cleanup=()=>{clearTimeout(timer);off.forEach(f=>f());room.leave().catch(()=>{});App.roomUI=null;};
   off.push(room.on('tview',m=>{
-   if(m.isMe||m.sameTab||!m.data||m.data.to!==room.peer)return;tiMerge(m.data.ti);
+   if(m.isMe||m.sameTab||!m.data||m.data.to!==room.peer)return;tiMerge(m.data.ti);snMerge(m.data.sn);
    if(m.data.rej){toast(m.data.rej);cleanup();render();return;}
    if(m.data.err)toast(m.data.err);
    if(!m.data.snap)return;clearTimeout(timer);
@@ -2147,7 +2153,7 @@ async function roomJoin(code){
   }));
   off.push(room.onPeers(ch=>{if(G&&G.mode==='tv'&&!G.H&&!G.done&&G.hostPeer&&ch.left.some(p=>p.peer===G.hostPeer))otFinish({win:false,reason:'เจ้าของห้องหลุดจากเกม',noReward:true});}));
   off.push(room.on('view',m=>{
-   if(m.isMe||m.sameTab||!m.data||m.data.to!==1)return;tiMerge(m.data.ti);
+   if(m.isMe||m.sameTab||!m.data||m.data.to!==1)return;tiMerge(m.data.ti);snMerge(m.data.sn);
    if(m.data.rej){toast(m.data.rej);cleanup();render();return;}
    if(m.data.err)toast(m.data.err);
    if(!m.data.v)return;
