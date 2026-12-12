@@ -1032,9 +1032,9 @@ const AI_NAME={easy:'ง่าย',normal:'ปกติ',hard:'ยาก',nightm
 const GACHA={
  basic:{name:'กาชาพื้นฐาน',one:250,ten:2250,sec:0.00005,rates:{base:70,rare:15,epic:10,regen:3,ranger:2}},
  ranger:{name:'กาชาเรนเจอร์',one:1000,ten:9000,sec:0.0005,rates:{base:45,rare:25,epic:20,regen:5,ranger:5}},
- kono:{name:'กาชา KonoSuba',lim:true,one:500,ten:5000,n:11,pack:'kono',rates:{base:80,rare:10,epic:9,regen:0.8,ranger:0.2}},
- comet:{name:'กาชา Archeron ☄️',lim:true,one:2000,ten:20000,n:10,pack:'comet',rates:{}},
- shell:{name:'กาชาเปลือกหอย',lim:true,shell:true,one:50,ten:500,n:10,pack:'shell',rates:{}},
+ kono:{name:'กาชา KonoSuba',lim:true,off:true,one:500,ten:5000,n:11,pack:'kono',rates:{base:80,rare:10,epic:9,regen:0.8,ranger:0.2}},
+ comet:{name:'กาชา Archeron ☄️',lim:true,off:true,one:2000,ten:20000,n:10,pack:'comet',rates:{}},
+ shell:{name:'กาชาเปลือกหอย',lim:true,off:true,shell:true,one:50,ten:500,n:10,pack:'shell',rates:{}},
  tv:{name:'กาชา TV Man',off:true,one:450,ten:4500,n:11,pack:'tv',rates:{base:80,rare:10,epic:9,regen:0.8,ranger:0.2}}
 };
 function rollGacha(rates,pack,sec){if(sec&&!pack&&Math.random()<sec)return 's01';for(const c of SECRET){if((c.pack||'')===(pack||'')&&Math.random()<c.secret)return c.id;}const PL=pack?PPOOL[pack]:POOL;const ks=RAR.filter(k=>PL[k].length&&rates[k]>0);let tot=0;ks.forEach(k=>{tot+=rates[k];});let t=Math.random()*tot,r=ks[ks.length-1];for(const k of ks){if((t-=rates[k])<0){r=k;break;}}const p=PL[r];return p[Math.floor(Math.random()*p.length)];}
@@ -1140,7 +1140,7 @@ async function adminGive(uid,g){if(uid===App.id){const got=applyGift(g);await pe
  await fbDb.ref('gifts/'+uid).push(Object.assign({ts:Date.now()},g));return null;}
 function newAcc(name){const starter={};POOL.base.forEach(i=>starter[i]=2);
  return {name,money:5000,gems:0,pas:{own:[],eq:null},cards:starter,decks:[{name:'เด็คเริ่มต้น',cards:Object.assign({},starter)}],active:0,redeemed:[],wins:0,losses:0,created:Date.now()};}
-function fixAcc(a){pruneAcc(a);a.title=a.title||null;a.cards=a.cards||{};a.decks=a.decks||[];a.decks.forEach(d=>{d.cards=d.cards||{};});a.redeemed=a.redeemed||[];a.money=a.money||0;a.gems=Math.max(0,Math.trunc(Number(a.gems))||0);a.shell=Math.max(0,Math.trunc(Number(a.shell))||0);a.comet=Math.max(0,Math.trunc(Number(a.comet))||0);a.gt=(Array.isArray(a.gt)?a.gt:[]).filter(id=>TITLES.some(x=>x.grant&&x.id===id));a.pas=a.pas||{own:[],eq:null};a.pas.own=(Array.isArray(a.pas.own)?a.pas.own:[]).filter(id=>PASSIVES[id]);if(!a.pas.own.includes(a.pas.eq))a.pas.eq=null;a.wins=a.wins||0;a.losses=a.losses||0;if(a.active==null||a.active>=a.decks.length)a.active=0;return a;}
+function fixAcc(a){pruneAcc(a);delete a.shell;delete a.comet;a.title=a.title||null;a.cards=a.cards||{};a.decks=a.decks||[];a.decks.forEach(d=>{d.cards=d.cards||{};});a.redeemed=a.redeemed||[];a.money=a.money||0;a.gems=Math.max(0,Math.trunc(Number(a.gems))||0);a.shell=Math.max(0,Math.trunc(Number(a.shell))||0);a.comet=Math.max(0,Math.trunc(Number(a.comet))||0);a.gt=(Array.isArray(a.gt)?a.gt:[]).filter(id=>TITLES.some(x=>x.grant&&x.id===id));a.pas=a.pas||{own:[],eq:null};a.pas.own=(Array.isArray(a.pas.own)?a.pas.own:[]).filter(id=>PASSIVES[id]);if(!a.pas.own.includes(a.pas.eq))a.pas.eq=null;a.wins=a.wins||0;a.losses=a.losses||0;if(a.active==null||a.active>=a.decks.length)a.active=0;return a;}
 async function register(name,pw,pw2){
  name=name.trim();
  if(name.length<2||name.length>16)return 'ชื่อต้องยาว 2–16 ตัวอักษร';
@@ -1465,7 +1465,7 @@ function render(){
 function renderTop(){
  const t=$('#top');
  if(!App.acc){t.innerHTML='';return;}
- t.innerHTML='<button class="brand" data-act="home">เว็บเกมการ์ด</button><span class="sp"></span><span class="chip money">เงิน <b>'+fmt(App.acc.money)+'</b></span><span class="chip">💎 <b>'+fmt(App.acc.gems||0)+'</b></span>'+(App.acc.shell?'<span class="chip">🐚 <b>'+fmt(App.acc.shell)+'</b></span>':'')+(App.acc.comet?'<span class="chip">☄️ <b>'+fmt(App.acc.comet)+'</b></span>':'')+'<button class="chip" data-act="account">'+esc(App.acc.name)+'</button>';
+ t.innerHTML='<button class="brand" data-act="home">เว็บเกมการ์ด</button><span class="sp"></span><span class="chip money">เงิน <b>'+fmt(App.acc.money)+'</b></span><span class="chip">💎 <b>'+fmt(App.acc.gems||0)+'</b></span>'+'<button class="chip" data-act="account">'+esc(App.acc.name)+'</button>';
 }
 function myPas(){const p=App.acc&&App.acc.pas;return p&&p.eq&&p.own.indexOf(p.eq)>=0&&PASSIVES[p.eq]?p.eq:null;}
 function dayKey(){return new Date(Date.now()+7*3600e3).toISOString().slice(0,10);}
@@ -1511,7 +1511,7 @@ const VIEWS={
  gacha(){
   const mk=(k)=>{const g=GACHA[k];return '<div class="panel stack"><h3>'+g.name+(g.lim?' <span style="font-size:12px;color:#ffd66b;border:1px solid #ffd66b;border-radius:99px;padding:1px 8px;vertical-align:middle">Limited</span>':'')+'</h3><table class="rates">'+(()=>{const ks=RAR.filter(r=>g.rates[r]>0&&(!g.pack||PPOOL[g.pack][r].length)),tot=ks.reduce((x,r)=>x+g.rates[r],0);return ks.map(r=>'<tr><td><i class="dot" style="--rc:var(--r-'+r+')"></i>'+RARN[r]+'</td><td>'+(g.pack?+(g.rates[r]/tot*100).toFixed(2):g.rates[r])+'%</td></tr>').join('');})()+'</table>'+(g.pack?'<p class="muted" style="font-size:13px">การ์ดในตู้นี้ออกเฉพาะตู้นี้เท่านั้น: '+RAR.flatMap(r=>PPOOL[g.pack][r]).map(id=>esc(CARDS[id].name)).join(' · ')+' · และการ์ดลับ</p>':'')+
    '<button class="btn pri" data-act="pull" data-a="'+k+'" data-b="1">สุ่ม 1 ครั้ง · '+fmt(g.one)+'</button><button class="btn" data-act="pull" data-a="'+k+'" data-b="'+(g.n||10)+'">สุ่ม '+(g.n||10)+' ครั้ง · '+fmt(g.ten)+'</button>'+(g.h?'<button class="btn" data-act="pull" data-a="'+k+'" data-b="'+g.h+'">สุ่ม '+g.h+' ครั้ง · '+fmt(g.hund)+'</button>':'')+'</div>';};
-  return '<section class="sec"><h2>กาชา</h2><p class="sub">เงินของคุณ '+fmt(App.acc.money)+'</p>'+'<div class="two">'+mk('basic')+mk('ranger')+'</div><div style="margin-top:14px">'+mk('kono')+'</div>'+shellPanel()+cometPanel()+(GACHA.tv.off?'<p class="muted" style="margin-top:14px">ชุด TV Man เป็นการ์ด Limited ตอนนี้ไม่มีในตู้กาชา</p>':'<div style="margin-top:14px">'+mk('tv')+'</div>')+'</section>';
+  return '<section class="sec"><h2>กาชา</h2><p class="sub">เงินของคุณ '+fmt(App.acc.money)+'</p>'+'<div class="two">'+mk('basic')+mk('ranger')+'</div>'+(GACHA.kono.off?'':'<div style="margin-top:14px">'+mk('kono')+'</div>')+(GACHA.tv.off?'':'<div style="margin-top:14px">'+mk('tv')+'</div>')+(['kono','shell','comet','tv'].some(k=>GACHA[k].off)?'<p class="muted" style="margin-top:14px">ตู้ Limited ปิดอยู่ตอนนี้ การ์ด Limited จึงไม่มีในตู้กาชา</p>':'')+'</section>';
  },
  code(){
   const a=App.acc;return '<section class="sec" style="max-width:440px"><h2>ใส่โค้ด</h2><p class="sub">ใส่โค้ดเพื่อรับเงิน เพชร หรือการ์ด โค้ดหนึ่งอันใช้ได้ครั้งเดียวต่อไอดี</p>'+
@@ -1814,70 +1814,6 @@ function hakiFx(o){
 }
 let pulling=false;
 // ---------- กาชาเปลือกหอย (ใช้เพชร) ----------
-const SHELL_T=[[1,49.9],[5,35],[10,10],[25,4],[50,1]],SHELL_PRICE={h01:650,a10:2500};
-function rollShell(){if(Math.random()<CARDS.a10.secret)return {c:'a10'};let t=Math.random()*100;for(const q of SHELL_T){if((t-=q[1])<0)return {t:q[0]};}return {c:'h01'};}
-function shellPanel(){
- const a=App.acc,g=GACHA.shell,rows=SHELL_T.map(q=>'<tr><td>🐚 โทเคนเปลือกหอย ×'+q[0]+'</td><td>'+q[1]+'%</td></tr>').join('')+'<tr><td><i class="dot" style="--rc:var(--r-ranger)"></i>การ์ดปกติ เกรย์</td><td>0.1%</td></tr><tr><td><i class="dot" style="--rc:var(--r-shiny)"></i>การ์ดงานอาร์ต เกรย์</td><td>0.0001%</td></tr>';
- const ex=id=>'<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div style="width:96px;flex:none">'+cardH(id,{})+'</div><div style="flex:1"><div><b>'+esc(CARDS[id].name)+(id==='a10'?' · งานอาร์ต':'')+'</b></div><button class="btn pri" data-act="sbuy" data-a="'+id+'"'+((a.shell||0)<SHELL_PRICE[id]?' disabled':'')+'>แลก · '+fmt(SHELL_PRICE[id])+' 🐚</button></div></div>';
- return '<div class="panel stack" style="margin-top:14px"><h3>'+g.name+' <span style="font-size:12px;color:#ffd66b;border:1px solid #ffd66b;border-radius:99px;padding:1px 8px;vertical-align:middle">Limited</span></h3><p class="muted" style="font-size:13px">ตู้นี้ใช้เพชรสุ่ม · เพชรของคุณ 💎 '+fmt(a.gems||0)+' · โทเคนเปลือกหอยของคุณ 🐚 '+fmt(a.shell||0)+'</p><table class="rates">'+rows+'</table><p class="muted" style="font-size:13px">ในตู้นี้มีแค่การ์ด เกรย์ (ปกติ/งานอาร์ต) กับโทเคนเปลือกหอยไว้แลกการ์ดด้านล่าง · ไม่มีสุ่ม 100 ครั้ง</p>'+
-  '<button class="btn pri" data-act="spull" data-b="1">สุ่ม 1 ครั้ง · '+fmt(g.one)+' 💎</button><button class="btn" data-act="spull" data-b="10">สุ่ม 10 ครั้ง · '+fmt(g.ten)+' 💎</button>'+
-  '<h4 style="margin:12px 0 0">แลกด้วยโทเคนเปลือกหอย</h4>'+ex('h01')+ex('a10')+'</div>';
-}
-function shellModal(title,tk,res,again){
- const tot=App.acc.shell||0;
- return '<h3>'+title+'</h3><p>'+(tk?'ได้โทเคนเปลือกหอย <b>+'+fmt(tk)+' 🐚</b> · ':'')+'ตอนนี้มี '+fmt(tot)+' 🐚</p>'+(res.length?'<div class="pull">'+res.map(r=>'<button class="tile" data-act="card" data-a="'+r.id+'">'+cardH(r.id,{isNew:r.isNew,sn:r.sn})+'</button>').join('')+'</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(again||'')+'<button class="btn" data-act="close">ปิด</button></div>';
-}
-async function spull(n){
- if(pulling)return;const g=GACHA.shell;if(n!==1&&n!==10)return;const cost=n===1?g.one:g.ten,a=App.acc;
- if((a.gems||0)<cost){toast('เพชรไม่พอ');return;}
- const rolls=[];for(let i=0;i<n;i++)rolls.push(rollShell());
- const sns=[];pulling=true;
- try{for(const r of rolls)sns.push(r.c&&isSer(r.c)?await serialNext(r.c):null);}catch(e){pulling=false;toast('ขอเลขการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง (ยังไม่หักเพชร)');return;}
- pulling=false;if(App.acc!==a||(a.gems||0)<cost)return;
- a.gems-=cost;let tk=0;const res=[],seen={};
- rolls.forEach((r,i)=>{if(r.t){tk+=r.t;return;}const id=r.c,sn=sns[i];res.push({id,sn,isNew:!(a.cards[id]>0)&&!seen[id]});seen[id]=1;a.cards[id]=(a.cards[id]||0)+1;if(sn!=null)addSn(a,id,sn);});
- a.shell=(a.shell||0)+tk;persist();renderTop();
- const shy=res.find(r=>fxHas(r.id));
- const show=()=>openModal(shellModal(g.name,tk,res,'<button class="btn pri" data-act="spull" data-b="'+n+'">สุ่มอีกครั้ง · '+fmt(cost)+' 💎</button>'));
- if(shy)hakiFx(Object.assign({card:shy.id,sn:shy.sn,onClose:show},fxOf(shy.id)));else show();
- if(App.view==='gacha')render();
-}
-async function sbuy(id){
- if(pulling)return;const price=SHELL_PRICE[id],a=App.acc;if(!price||!CARDS[id])return;if((a.shell||0)<price){toast('โทเคนเปลือกหอยไม่พอ');return;}
- let sn=null;pulling=true;try{if(isSer(id))sn=await serialNext(id);}catch(e){pulling=false;toast('ขอเลขการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง (ยังไม่หักโทเคน)');return;}
- pulling=false;if(App.acc!==a||(a.shell||0)<price)return;
- a.shell-=price;const isNew=!(a.cards[id]>0);a.cards[id]=(a.cards[id]||0)+1;if(sn!=null)addSn(a,id,sn);persist();renderTop();
- const show=()=>openModal(shellModal('แลกการ์ดสำเร็จ',0,[{id,sn,isNew}],''));
- if(fxHas(id))hakiFx(Object.assign({card:id,sn,onClose:show},fxOf(id)));else show();
- if(App.view==='gacha')render();
-}
-const COMET_T=[[1,70],[5,15],[15,10],[20,2],[30,1.5]],COMET_PRICE={y05:3000,y06:1500};
-function rollComet(){let t=Math.random()*100;for(const q of COMET_T){if((t-=q[1])<0)return {t:q[0]};}return t<1?{c:'y06'}:{c:'y05'};}
-function cometPanel(){
- const a=App.acc,g=GACHA.comet,rows=COMET_T.map(q=>'<tr><td>☄️ โทเค็น ×'+q[0]+'</td><td>'+q[1]+'%</td></tr>').join('')+'<tr><td><i class="dot" style="--rc:var(--r-regen)"></i>การ์ดประจำตัว Along the Passing Shore</td><td>1%</td></tr><tr><td><i class="dot" style="--rc:var(--r-ranger)"></i>การ์ด Archeron</td><td>0.5%</td></tr>';
- const ex=id=>'<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div style="width:96px;flex:none">'+cardH(id,{})+'</div><div style="flex:1"><div><b>'+esc(CARDS[id].name)+'</b></div><button class="btn pri" data-act="cbuy" data-a="'+id+'"'+((a.comet||0)<COMET_PRICE[id]?' disabled':'')+'>แลก · '+fmt(COMET_PRICE[id])+' ☄️</button></div></div>';
- return '<div class="panel stack" style="margin-top:14px"><h3>'+g.name+' <span style="font-size:12px;color:#ffd66b;border:1px solid #ffd66b;border-radius:99px;padding:1px 8px;vertical-align:middle">Limited</span></h3><p class="muted" style="font-size:13px">ตู้นี้ใช้เงินสุ่ม · เงินของคุณ '+fmt(a.money)+' · โทเค็นของคุณ ☄️ '+fmt(a.comet||0)+'</p><table class="rates">'+rows+'</table><p class="muted" style="font-size:13px">ในตู้นี้มีแค่การ์ด Archeron กับ Along the Passing Shore และโทเค็นไว้แลกการ์ดด้านล่าง</p>'+
-  '<button class="btn pri" data-act="cpull" data-b="1">สุ่ม 1 ครั้ง · '+fmt(g.one)+'</button><button class="btn" data-act="cpull" data-b="10">สุ่ม 10 ครั้ง · '+fmt(g.ten)+'</button>'+
-  '<h4 style="margin:12px 0 0">แลกด้วยโทเค็น</h4>'+ex('y05')+ex('y06')+'</div>';
-}
-function cometModal(title,tk,res,again){
- return '<h3>'+title+'</h3><p>'+(tk?'ได้โทเค็น <b>+'+fmt(tk)+' ☄️</b> · ':'')+'ตอนนี้มี '+fmt(App.acc.comet||0)+' ☄️</p>'+(res.length?'<div class="pull">'+res.map(r=>'<button class="tile" data-act="card" data-a="'+r.id+'">'+cardH(r.id,{isNew:r.isNew})+'</button>').join('')+'</div>':'')+'<div style="display:flex;gap:8px;flex-wrap:wrap">'+(again||'')+'<button class="btn" data-act="close">ปิด</button></div>';
-}
-function cpull(n){
- if(pulling)return;const g=GACHA.comet;if(n!==1&&n!==10)return;const cost=n===1?g.one:g.ten,a=App.acc;
- if((a.money||0)<cost){toast('เงินไม่พอ');return;}
- a.money-=cost;let tk=0;const res=[],seen={};
- for(let i=0;i<n;i++){const r=rollComet();if(r.t){tk+=r.t;continue;}const id=r.c;res.push({id,isNew:!(a.cards[id]>0)&&!seen[id]});seen[id]=1;a.cards[id]=(a.cards[id]||0)+1;}
- a.comet=(a.comet||0)+tk;persist();renderTop();
- openModal(cometModal(g.name,tk,res,'<button class="btn pri" data-act="cpull" data-b="'+n+'">สุ่มอีกครั้ง · '+fmt(cost)+'</button>'));
- if(App.view==='gacha')render();
-}
-function cbuy(id){
- if(pulling)return;const price=COMET_PRICE[id],a=App.acc;if(!price||!CARDS[id])return;if((a.comet||0)<price){toast('โทเค็นไม่พอ');return;}
- a.comet-=price;const isNew=!(a.cards[id]>0);a.cards[id]=(a.cards[id]||0)+1;persist();renderTop();
- openModal(cometModal('แลกการ์ดสำเร็จ',0,[{id,isNew}],''));
- if(App.view==='gacha')render();
-}
 async function pull(b,n){
  if(pulling)return;
  const g=GACHA[b];if(!g||g.off)return;if(n!==1&&n!==(g.n||10)&&n!==g.h)return;const cost=n===1?g.one:n===g.h?g.hund:g.ten,a=App.acc;
@@ -2545,10 +2481,6 @@ const ACTIONS={
  ab4(){if(!G||G.done||!G.focus||!G.focus.own)return;doAct({t:'ab4',from:G.focus.slot});},
  ab5(){if(!G||G.done||!G.focus||!G.focus.own)return;doAct({t:'ab5',from:G.focus.slot});},
  ab7(){if(!G||G.done||!G.focus||!G.focus.own)return;doAct({t:'ab7',from:G.focus.slot});},
- spull(a,b){spull(+b);},
- cpull(a,b){cpull(+b);},
- cbuy(a){cbuy(a);},
- sbuy(a){sbuy(a);},
  gswap(a){if(!G||G.done||!G.focus||!G.focus.own)return;doAct({t:'gmode',from:G.focus.slot,mode:a});},
  ab6(){if(!G||G.done||!G.focus||!G.focus.own)return;doAct({t:'ab6',from:G.focus.slot});},
  resp(a){doAct({t:'resp',y:a==='1'});},
