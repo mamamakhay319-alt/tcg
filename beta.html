@@ -43,6 +43,9 @@ label.f{display:grid;gap:5px;font-size:14.5px;color:var(--mut)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .tab{padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;font-size:14px}
 .tab[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#2a1b02}
+.tabs.nw{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:4px}.tabs.nw::-webkit-scrollbar{display:none}.tabs.nw .tab{flex:0 0 auto;white-space:nowrap}
+.tagbar{display:flex;gap:6px;align-items:center;margin-bottom:12px}.tagbar .tagbtn{flex:1;text-align:left;border-radius:14px}.tagbar .tagclr{flex:0 0 auto}
+.tagpanel{display:flex;flex-wrap:wrap;gap:6px;max-height:34vh;overflow-y:auto;padding:10px;border:1px solid var(--line);border-radius:14px;margin:-4px 0 12px;background:#00000026}.tagpanel .tab{padding:5px 11px;font-size:13px}
 /* auth */
 .auth{max-width:420px;margin:6vh auto 0}
 .auth h1{font-size:34px;color:var(--brass);margin-bottom:6px}
@@ -1390,7 +1393,7 @@ function openModal(h){const m=$('#modal');m.innerHTML='<div class="box">'+h+'</d
 function closeModal(){GN=null;const m=$('#modal');m.hidden=true;m.innerHTML='';}
 let toastT=0;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true;},2800);}
-function tagTabs(){return ['all',...ALLTAGS].map(t=>'<button class="tab" data-act="tagf" data-a="'+esc(t)+'" aria-pressed="'+(App.tagf===t)+'">'+(t==='all'?'ทุกแท็ก':esc(t))+'</button>').join('');}
+function tagTabs(){const cur=App.tagf==='all'?'ทุกแท็ก':esc(App.tagf);return '<div class="tagbar"><button class="tab tagbtn" data-act="tagopen" aria-expanded="'+(!!App.tagOpen)+'" aria-pressed="'+(App.tagf!=='all')+'">🏷 แท็ก: '+cur+(App.tagOpen?' ▴':' ▾')+'</button>'+(App.tagf!=='all'?'<button class="tab tagclr" data-act="tagf" data-a="all" aria-label="ล้างแท็ก">✕ ล้าง</button>':'')+'</div>'+(App.tagOpen?'<div class="tagpanel">'+['all',...ALLTAGS].map(t=>'<button class="tab" data-act="tagf" data-a="'+esc(t)+'" aria-pressed="'+(App.tagf===t)+'">'+(t==='all'?'ทุกแท็ก':esc(t))+'</button>').join('')+'</div>':'');}
 // ---------- เด็ค ----------
 function dTotal(c){return Object.values(c).reduce((a,b)=>a+b,0);}
 function dRangers(c){return Object.keys(c).reduce((a,k)=>a+(isRanger(CARDS[k])?c[k]:0),0);}
@@ -1499,9 +1502,9 @@ const VIEWS={
   const a=App.acc,rs=['all',...rarList(a)],ts=['all',...Object.keys(TYPN)];
   const list=Object.values(CARDS).filter(c=>!hidden(c,a)&&(App.filter==='all'||c.rar===App.filter)&&(App.tfilter==='all'||c.type===App.tfilter)&&(App.tagf==='all'||hasTag(c,App.tagf)));
   return '<section class="sec"><h2>ดัชนีการ์ด</h2><p class="sub">แตะการ์ดเพื่ออ่านข้อมูล · การ์ดที่ยังไม่มีจะจางลง</p>'+
-  '<div class="tabs">'+rs.map(r=>'<button class="tab" data-act="filter" data-a="'+r+'" aria-pressed="'+(App.filter===r)+'">'+(r==='all'?'ทั้งหมด':RARN[r])+'</button>').join('')+'</div>'+
-  '<div class="tabs">'+ts.map(r=>'<button class="tab" data-act="tfilter" data-a="'+r+'" aria-pressed="'+(App.tfilter===r)+'">'+(r==='all'?'ทุกประเภท':TYPN[r])+'</button>').join('')+'</div>'+
-  '<div class="tabs">'+tagTabs()+'</div>'+
+  '<div class="tabs nw">'+rs.map(r=>'<button class="tab" data-act="filter" data-a="'+r+'" aria-pressed="'+(App.filter===r)+'">'+(r==='all'?'ทั้งหมด':RARN[r])+'</button>').join('')+'</div>'+
+  '<div class="tabs nw">'+ts.map(r=>'<button class="tab" data-act="tfilter" data-a="'+r+'" aria-pressed="'+(App.tfilter===r)+'">'+(r==='all'?'ทุกประเภท':TYPN[r])+'</button>').join('')+'</div>'+
+  tagTabs()+
   '<div class="grid">'+list.map(c=>'<button class="tile" data-act="card" data-a="'+c.id+'" aria-label="'+esc(c.name)+'">'+cardH(c.id,{dim:!(a.cards[c.id]>0),badge:a.cards[c.id]>0?'×'+a.cards[c.id]:'',sn:topSn(a,c.id)})+'</button>').join('')+'</div>'+
   '<p class="muted" style="margin-top:14px;font-size:13px">การ์ดทั้งหมดตอนนี้เป็นการ์ดตัวอย่าง รอรายชื่อการ์ดจริง</p></section>';
  },
@@ -1577,8 +1580,8 @@ const VIEWS={
   '<label class="f">นำเข้าเด็คจากรหัส<input id="d-code" placeholder="วางรหัสเด็ค (ขึ้นต้นด้วย TCG1-)"></label><button class="btn" data-act="deckimport">นำเข้าเด็ค</button>'+
   (hasDB()?'<hr style="border:0;border-top:1px solid #ffffff22;width:100%"><b>เผยแพร่เป็นเด็คแนะนำ</b><label class="f">ชื่อ<input id="d-ptitle" maxlength="30" value="'+esc(E.name)+'"></label><label class="f">คำอธิบาย (เช่น สายยื้อ เล่นยังไง)<input id="d-pdesc" maxlength="120"></label><button class="btn pri" data-act="deckpub">เผยแพร่</button>':'')+
   '<div id="d-msg" class="err" style="white-space:pre-line" role="status"></div></div>'+
-  '<div class="tabs" style="margin-top:14px">'+['all',...rarList(a)].map(r=>'<button class="tab" data-act="filter" data-a="'+r+'" aria-pressed="'+(App.filter===r)+'">'+(r==='all'?'ทั้งหมด':RARN[r])+'</button>').join('')+'</div>'+
-  '<div class="tabs">'+tagTabs()+'</div>'+
+  '<div class="tabs nw" style="margin-top:14px">'+['all',...rarList(a)].map(r=>'<button class="tab" data-act="filter" data-a="'+r+'" aria-pressed="'+(App.filter===r)+'">'+(r==='all'?'ทั้งหมด':RARN[r])+'</button>').join('')+'</div>'+
+  tagTabs()+
   '<div class="grid">'+own.map(k=>'<div class="tile"><button class="tile" data-act="card" data-a="'+k+'" aria-label="'+esc(CARDS[k].name)+'">'+cardH(k)+'</button><div class="ctl"><button data-act="dsub" data-a="'+k+'" aria-label="ลด">−</button><span>'+(E.cards[k]||0)+' / '+a.cards[k]+'</span><button data-act="dadd" data-a="'+k+'" aria-label="เพิ่ม">+</button></div></div>').join('')+'</div></section>';
  },
  recs(){
@@ -2451,7 +2454,8 @@ const ACTIONS={
  authtab(a){App.tab=a;render();authNote();},
  filter(a){App.filter=a;render();},
  tfilter(a){App.tfilter=a;render();},
- tagf(a){App.tagf=a;render();},
+ tagf(a){App.tagf=a;App.tagOpen=false;render();},
+ tagopen(){App.tagOpen=!App.tagOpen;render();},
  card(a){openCard(a);},
  pull(a,b){pull(a,+b);},
  level(a){App.level=a;render();},
