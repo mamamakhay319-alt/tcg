@@ -230,7 +230,7 @@ label.f{display:grid;gap:5px;font-size:14.5px;color:var(--mut)}
 /* modal & toast */
 .modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:50;overflow:auto}
 .modal>.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--panel2);border:1px solid var(--brass);padding:10px 16px;border-radius:10px;z-index:60;max-width:90vw}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--panel2);border:1px solid var(--brass);padding:10px 16px;border-radius:10px;z-index:60;max-width:90vw}
 .detail{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .detail .card{--cw:190px}
 /* อ่านง่าย */
@@ -281,9 +281,34 @@ label.f{display:grid;gap:5px;font-size:14.5px;color:var(--mut)}
 .win{color:var(--brass)}.lose{color:var(--danger)}
 .code{font:600 32px var(--ff-d);letter-spacing:.2em;color:var(--brass);user-select:all}
 .slot .c-stats{padding:.2em .35em .3em;font-size:max(9.5px,1em)}
+
+.sechd{font:500 15px var(--ff-d);color:var(--mut);letter-spacing:.04em;margin:6px 2px 10px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.mode{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px 14px 13px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(145deg,#1d3a44,#13262d);min-height:96px;position:relative;overflow:hidden}
+.mode i{font-style:normal;font-size:26px;line-height:1;margin-bottom:4px}
+.mode h3{font-size:18px;color:var(--brass);margin:0}
+.mode p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.35}
+.mode:active{transform:scale(.98)}
+.mode.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:0;padding:16px}
+.mode.wide i{font-size:34px;margin:0}
+.mode.boss{border-color:#a8483c;background:linear-gradient(135deg,#4a1d1d,#1c1416 70%);box-shadow:0 0 0 1px rgba(228,96,79,.25),0 6px 18px rgba(228,96,79,.12)}
+.mode.boss h3{font-size:21px;color:#ffc27a}
+.mode.ev{border-color:var(--brass)}
+.mt3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.mt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 4px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-align:center;min-height:86px}
+.mt i{font-style:normal;font-size:24px;line-height:1}
+.mt b{font:500 15px var(--ff-d)}
+.mt small{color:var(--mut);font-size:11.5px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.mt:hover,.mt:active{background:var(--panel2);border-color:var(--brass-d)}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;background:rgba(11,22,27,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#nav[hidden]{display:none}
+#nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border:0;background:none;color:var(--mut);font-size:11.5px;border-radius:10px}
+#nav button i{font-style:normal;font-size:21px;line-height:1.1}
+#nav button[aria-current=page]{color:var(--brass);background:rgba(226,174,76,.1)}
+body.hasnav #main{padding-bottom:84px}
 </style>
 </head><body>
-<div id="app"><header class="top" id="top"></header><main id="main"></main></div><div id="modal" class="modal" hidden></div><div id="toast" class="toast" hidden role="status"></div>
+<div id="app"><header class="top" id="top"></header><main id="main"></main></div><nav id="nav" hidden></nav><div id="modal" class="modal" hidden></div><div id="toast" class="toast" hidden role="status"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -1465,7 +1490,13 @@ function activeDeck(){const a=App.acc;return a.decks[a.active]||a.decks[0];}
 // ---------- หน้าจอ ----------
 function go(v,p){if(G&&G.cleanup&&v!=='game')G.cleanup();if(v!=='game'&&G){G=null;}App.view=v;if(p)Object.assign(App,p);render();window.scrollTo(0,0);}
 function render(){
- renderTop();const m=$('#main');const f=VIEWS[App.view];m.innerHTML=f?f():'';
+renderTop();const m=$('#main');const f=VIEWS[App.view];m.innerHTML=f?f():'';renderNav();
+}
+function renderNav(){
+ const n=document.getElementById('nav');if(!n)return;const show=!!App.acc&&App.view!=='auth'&&App.view!=='game';
+ n.hidden=!show;document.body.classList.toggle('hasnav',show);if(!show){n.innerHTML='';return;}
+ const it=[['home','🏠','หน้าแรก','home'],['boss','👹','บอส','bossopen'],['gacha','🎰','กาชา','go','gacha'],['decks','🧩','เด็ค','go','decks'],['index','📖','ดัชนี','go','index']];
+ n.innerHTML=it.map(x=>'<button data-act="'+x[3]+'"'+(x[4]?' data-a="'+x[4]+'"':'')+(App.view===x[0]?' aria-current="page"':'')+'><i>'+x[1]+'</i>'+x[2]+'</button>').join('');
 }
 function renderTop(){
  const t=$('#top');
@@ -1493,15 +1524,26 @@ const VIEWS={
  home(){
   if(hasDB()&&App.lbBoot!==App.id){App.lbBoot=App.id;lbBoot();}
   const a=App.acc,d=activeDeck(),dc=d?deckCheck(d.cards,a.cards):'ยังไม่มีเด็ค';
-  return '<section class="sec"><div class="hello"><h2>สวัสดี '+esc(a.name)+titleH(a)+'</h2><span class="chip">ชนะ <b>'+a.wins+'</b> แพ้ <b>'+a.losses+'</b></span></div>'+
-  '<div class="play"><button class="big" data-act="go" data-a="event" style="grid-column:1/-1;border-color:var(--brass)"><h3>✦ โหมดอีเว้นท์ ×2</h3><p>เล่นกับ AI ระดับยาก ทุกอย่างเพิ่ม 2 เท่า ชนะรับ 5,000</p></button><button class="big" data-act="go" data-a="team" style="grid-column:1/-1"><h3>เล่น 2v2</h3><p>คุณ + AI เพื่อนร่วมทีม สู้ AI 2 ตัว ระดับสุ่ม เห็นการ์ดเพื่อนได้</p></button><button class="big" data-act="go" data-a="ai"><h3>เล่นกับ AI</h3><p>ง่าย ปกติ ยาก ฝันร้าย ฝันเปียก ชนะรับเงินสูงสุด 10,000</p></button>'+
-  '<button class="big" data-act="go" data-a="room"><h3>เล่นกับเพื่อน</h3><p>สร้างห้องหรือใส่รหัสห้อง ชนะ 500 แพ้ยังได้ 250</p></button></div>'+
-  (dc?'<p class="err">เด็คที่ใช้อยู่ยังเล่นไม่ได้: '+esc(dc)+'</p>':'')+
-  '<div class="rows"><button class="mrow" data-act="bossopen"><b>👹 โหมดบอส</b><span>ท้าบอส Gem ST-7 · บอสโลก</span></button><button class="mrow" data-act="go" data-a="gacha"><b>กาชา</b><span>สุ่มการ์ดด้วยเงิน</span></button>'+
-  '<button class="mrow" data-act="go" data-a="decks"><b>จัดเด็ค</b><span>'+(d?esc(d.name)+' · '+dTotal(d.cards)+' ใบ':'สร้างเด็ค')+'</span></button>'+
-  '<button class="mrow" data-act="recsopen"><b>เด็คแนะนำ</b><span>เด็คที่ผู้เล่นแชร์</span></button><button class="mrow" data-act="go" data-a="index"><b>ดัชนีการ์ด</b><span>'+Object.keys(a.cards).filter(k=>a.cards[k]>0&&CARDS[k]).length+' / '+Object.values(CARDS).filter(c=>!hidden(c,a)).length+' ใบ</span></button>'+
-  ''+(App.src==='db'?'<button class="mrow" data-act="watchopen"><b>ดูการแข่ง 👁</b><span>ดูแมตช์ออนไลน์แบบสด</span></button>':'')+'<button class="mrow" data-act="shopopen"><b>ร้านค้า 💎</b><span>'+(myPas()?'พาสซีพ: '+PASSIVES[myPas()].name:'ซื้อพาสซีพด้วยเพชร')+'</span></button><button class="mrow" data-act="go" data-a="code"><b>ใส่โค้ด</b><span>รับไอเทม</span></button>'+(App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mrow" data-act="tradeopen"><b>เทรดกับเพื่อน</b><span>แลกการ์ด เงิน เพชร</span></button>':'')+
-  '<button class="mrow" data-act="lbopen"><b>อันดับ</b><span>ชนะ อัตราชนะ เงิน แพ้</span></button><button class="mrow" data-act="go" data-a="titles"><b>ฉายา</b><span>'+(titleOf(a)?esc(titleOf(a).name):'ดูวิธีได้รับ')+'</span></button><button class="mrow" data-act="go" data-a="account"><b>บัญชี</b><span>เปลี่ยนรหัสผ่าน</span></button></div></section>';
+   return '<section class="sec"><div class="hello"><h2>สวัสดี '+esc(a.name)+titleH(a)+'</h2><span class="chip">ชนะ <b>'+a.wins+'</b> แพ้ <b>'+a.losses+'</b></span></div>'+
+   (dc?'<p class="err">เด็คที่ใช้อยู่ยังเล่นไม่ได้: '+esc(dc)+'</p>':'')+
+   '<div class="sechd">⚔️ เลือกโหมดเล่น</div><div class="modes">'+
+   '<button class="mode wide boss" data-act="bossopen"><i>👹</i><div><h3>โหมดบอส</h3><p>ท้าบอส Gem ST-7 · บอสโลก · ชวนเพื่อนตีได้</p></div></button>'+
+   '<button class="mode" data-act="go" data-a="ai"><i>🤖</i><h3>เล่นกับ AI</h3><p>ง่าย → ฝันเปียก ชนะสูงสุด 10,000</p></button>'+
+   '<button class="mode" data-act="go" data-a="room"><i>👥</i><h3>เล่นกับเพื่อน</h3><p>สร้างห้อง/ใส่รหัส ชนะ 500</p></button>'+
+   '<button class="mode" data-act="go" data-a="team"><i>🛡️</i><h3>เล่น 2v2</h3><p>คุณ + AI สู้ AI 2 ตัว</p></button>'+
+   '<button class="mode ev" data-act="go" data-a="event"><i>✦</i><h3>อีเว้นท์ ×2</h3><p>AI ระดับยาก ชนะรับ 5,000</p></button></div>'+
+   '<div class="sechd">📦 เมนู</div><div class="mt3">'+
+   '<button class="mt" data-act="go" data-a="gacha"><i>🎰</i><b>กาชา</b><small>สุ่มการ์ด</small></button>'+
+   '<button class="mt" data-act="go" data-a="decks"><i>🧩</i><b>จัดเด็ค</b><small>'+(d?esc(d.name):'สร้างเด็ค')+'</small></button>'+
+   '<button class="mt" data-act="recsopen"><i>⭐</i><b>เด็คแนะนำ</b><small>ผู้เล่นแชร์</small></button>'+
+   '<button class="mt" data-act="go" data-a="index"><i>📖</i><b>ดัชนีการ์ด</b><small>'+Object.keys(a.cards).filter(k=>a.cards[k]>0&&CARDS[k]).length+' / '+Object.values(CARDS).filter(c=>!hidden(c,a)).length+' ใบ</small></button>'+
+   '<button class="mt" data-act="shopopen"><i>💎</i><b>ร้านค้า</b><small>'+(myPas()?esc(PASSIVES[myPas()].name):'พาสซีพ')+'</small></button>'+
+   '<button class="mt" data-act="go" data-a="code"><i>🎟️</i><b>ใส่โค้ด</b><small>รับของรางวัล</small></button>'+
+   '<button class="mt" data-act="lbopen"><i>🏆</i><b>อันดับ</b><small>ผู้เล่นเก่งสุด</small></button>'+
+   '<button class="mt" data-act="go" data-a="titles"><i>🎖️</i><b>ฉายา</b><small>'+(titleOf(a)?esc(titleOf(a).name):'ดูวิธีได้รับ')+'</small></button>'+
+   (App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mt" data-act="tradeopen"><i>🔁</i><b>เทรด</b><small>กับเพื่อน</small></button>':'')+
+   (App.src==='db'?'<button class="mt" data-act="watchopen"><i>👁</i><b>ดูการแข่ง</b><small>แมตช์สด</small></button>':'')+
+   '<button class="mt" data-act="go" data-a="account"><i>👤</i><b>บัญชี</b><small>ตั้งค่า</small></button></div></section>';
  },
  index(){
   const a=App.acc,rs=['all',...rarList(a)],ts=['all',...Object.keys(TYPN)];
