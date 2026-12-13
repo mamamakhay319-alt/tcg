@@ -545,7 +545,7 @@ function ok(){return {ok:true};}function bad(m){return {ok:false,err:m};}
 function newGame(players,opts){
  opts=opts||{};const S={turn:0,cur:opts.first||0,over:null,log:[],uid:1,p:[],k:opts.mult||1};const K=S.k;
  players.forEach((pl,i)=>S.p.push({name:pl.name,hp:(MAXHP-(pl.pas==='rich'?2:0))*K,energy:((opts.startEnergy&&opts.startEnergy[i])||3)*K,deck:shuffle(pl.deck.slice()),pas:(pl.pas&&PASSIVES[pl.pas])?pl.pas:null,atkb:(pl.atkb>0&&pl.atkb<=0.5)?pl.atkb:0,hand:[],disc:[],mons:[null,null,null],terr:null,passives:[],turnNo:0,eBonus:(opts.eBonus&&opts.eBonus[i])||0}));
- if(opts.boss){const bh=opts.boss.hp,bm=opts.boss.max||bh,B=S.p[1];S.boss={bt:0,lt:0,start:bh,max:bm};B.deck=[];B.hand=[];B.energy=0;const bc=CARDS[opts.boss.id||'a12'];B.mons[0]={cid:bc.id,uid:S.uid++,atk:bc.atk,hp:bh,maxhp:bm,def:0,eq:[],on:0,att:false,haste:false,boss:1,gm:'sword',gb:0,gk:0};}
+ if(opts.boss){const bh=opts.boss.hp,bm=opts.boss.max||bh,B=S.p[1];S.boss={bt:0,lt:0,start:bh,max:bm};B.deck=[];B.hand=[];B.energy=0;const bc=CARDS[opts.boss.id||'a12'];B.mons[0]={cid:bc.id,uid:S.uid++,atk:bc.atk,hp:bh,maxhp:bm,def:500,eq:[],on:0,att:false,haste:false,boss:1,gm:'sword',gb:0,gk:0};}
  for(let i=0;i<2;i++){const n=(opts.startHand&&opts.startHand[i])||4;for(let k=0;k<n;k++)drawCard(S,i);}
  beginTurn(S);return S;
 }
@@ -1624,7 +1624,7 @@ const VIEWS={
   const fight=dc?'<div class="err">'+esc(dc)+'</div><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button>':'';
   return '<section class="sec" style="max-width:520px"><h2>👹 โหมดบอส</h2><p class="sub">เด็คที่ใช้: '+esc(d.name)+' ('+dTotal(d.cards)+' ใบ) · ศัตรูมีการ์ดบอสใบเดียว ทำลายมันให้ได้</p>'+
   '<div class="stack">'+
-  '<div class="panel stack"><b>👹 บอส Gem ST-7 (ธรรมดา)</b><div class="muted" style="font-size:14px;line-height:1.7">HP '+fmt(NB_HP)+' · DEF 0 · ภูมิคุ้มกันทุกสถานะ · เปลี่ยนโหมดทุก 5 เทิร์นของบอส<br>รางวัล: เงิน '+fmt(BOSS_RW.normal.money)+' · เพชร '+BOSS_RW.normal.gems+' · 5% Gem ST-7 · 0.1% Gem ST-7 Shiny</div>'+(dc?'':'<button class="btn pri" data-act="startboss" data-a="normal">ท้าบอส</button>')+'</div>'+
+  '<div class="panel stack"><b>👹 บอส Gem ST-7 (ธรรมดา)</b><div class="muted" style="font-size:14px;line-height:1.7">HP '+fmt(NB_HP)+' · DEF 500 · ภูมิคุ้มกันทุกสถานะ · เปลี่ยนโหมดทุก 5 เทิร์นของบอส<br>รางวัล: เงิน '+fmt(BOSS_RW.normal.money)+' · เพชร '+BOSS_RW.normal.gems+' · 5% Gem ST-7 · 0.1% Gem ST-7 Shiny</div>'+(dc?'':'<button class="btn pri" data-act="startboss" data-a="normal">ท้าบอส</button>')+'</div>'+
   '<div class="panel stack"><b>🌍 บอสโลก (ทุกคนช่วยกันตี)</b>'+
   (w.load?'<div class="muted">กำลังโหลด…</div>':(!w.ok?'<div class="err">โหลดบอสโลกไม่สำเร็จ'+(w.err?' ('+esc(w.err)+')':'')+' — ต้องวางกฎ Firebase ใหม่</div><button class="btn sm" data-act="bossopen">ลองใหม่</button>':
   '<div class="hp"><i style="width:'+pc+'%"></i><span>'+fmt(left)+' / '+fmt(WB_MAX)+'</span></div>'+
@@ -1856,7 +1856,7 @@ async function pull(b,n){
 // ---------- เกม ----------
 function newG(mode,extra){return Object.assign({mode,me:0,S:null,V:null,sel:null,focus:null,done:false,sur:false,tok:Math.random(),cleanup:null},extra);}
 
-const BOSS_EPOCH=Date.UTC(2026,11,12,17,0,0),BOSS_PERIOD=172800000,WB_MAX=250000,WB_ATT=3,NB_HP=75000;
+const BOSS_EPOCH=Date.UTC(2026,11,12,17,0,0),BOSS_PERIOD=172800000,WB_MAX=500000,WB_ATT=3,NB_HP=100000;
 const BOSS_RW={normal:{money:50000,gems:500,s01:.05,a12:.001},world:{money:200000,gems:2000,s01:.10,a12:.01}};
 function wbPid(){return 'p'+Math.floor((Date.now()-BOSS_EPOCH)/BOSS_PERIOD);}
 function wbLeft(){return BOSS_EPOCH+(Math.floor((Date.now()-BOSS_EPOCH)/BOSS_PERIOD)+1)*BOSS_PERIOD-Date.now();}
@@ -2469,7 +2469,7 @@ const ACTIONS={
  pull(a,b){pull(a,+b);},
  level(a){App.level=a;render();},
  startai(){startAI();},
- bossopen(){if(App.view!=='boss')go('boss');loadWb();},
+ bossopen(){closeModal();if(App.view!=='boss')go('boss');loadWb();},
  startboss(k){startBoss(k);},
  async wbclaim(){const w=App.wb;if(!w||!w.ok||w.tot<WB_MAX||!(w.dm>0)||w.cl)return;
   let ok=false;try{const r=await fbDb.ref('wboss/'+w.pid+'/cl/'+App.id).transaction(c=>c?undefined:true);ok=!!(r&&r.committed);}catch(e){toast('รับไม่สำเร็จ ลองใหม่');return;}
