@@ -571,7 +571,7 @@ function effDef(S,pi,i,raw){const m=S.p[pi].mons[i];if(!m)return 0;const c=CARDS
 function dmgCalc(a,d){return a<=0?0:Math.max(100,a-d);}
 function heal(S,pi,n){const P=S.p[pi],k=S.k||1;if(n>0)P.hp=Math.min(mhp(P)*k,P.hp+k);}
 function scaleFx(f,k){const g=Object.assign({},f);['n','atk','def','hp'].forEach(x=>{if(typeof g[x]==='number')g[x]*=k;});return g;}
-function hurtP(S,pi,n){const P=S.p[pi];if(n>0){if(P.imm>0){log(S,P.name+' เป็นอมตะ ไม่เสียหัวใจ (EGO)');return;}P.hp=Math.max(0,P.hp-1);egoCheck(S,pi);}}
+function hurtP(S,pi,n){const P=S.p[pi];if(n>0){if(P.imm>0){log(S,P.name+' เป็นอมตะ ไม่เสียหัวใจ (EGO)');return;}P.hp=Math.max(0,P.hp-(n>1?n:1));egoCheck(S,pi);}}
 function egoCheck(S,pi){const P=S.p[pi];if(P.pas==='ego'&&!P.egoUsed&&P.hp===1){P.egoUsed=1;P.egoAtk=1;P.imm=(S.cur===pi?1:2);P.energy+=3*(S.k||1);log(S,'EGO ของ '+P.name+' ทำงาน! อมตะ 1 เทิร์น พลังงาน +'+3*(S.k||1)+' การ์ดมอน ATK +25%');}}
 function canAtk(S,pi,k){const P=S.p[pi],m=P.mons[k];return !!(m&&!m.dis&&!S.over&&S.cur===pi&&!m.att&&(m.on<P.turnNo||m.haste)&&effAtk(S,pi,k)>0);}
 function beginTurn(S){
@@ -748,7 +748,7 @@ function guardOf(S,who){const P=S.p[who];if(S.over)return null;
  for(let i=0;i<P.hand.length;i++){const c=CARDS[P.hand[i]];if(c.abil&&c.abil.guard&&P.energy>=c.abil.guard)return {w:'h',i,cost:c.abil.guard};}
  for(let i=0;i<3;i++){const m=P.mons[i];if(m&&!nA(m)){const g=CARDS[m.cid].abil&&CARDS[m.cid].abil.guard;if(g&&P.energy>=g)return {w:'m',i,cost:g};}}
  return null;}
-function hitPlayer(S,pi,from,flat){const m=S.p[pi].mons[from];if(!m)return;hurtP(S,1-pi,1);log(S,CARDS[m.cid].name+' โจมตี '+S.p[1-pi].name+' เสีย 1 หัวใจ');isgGain(S,pi,m);if(pk(m,'double')&&!m.nab&&flat==null){hurtP(S,1-pi,1);log(S,CARDS[m.cid].name+' โจมตีซ้ำ เสียอีก 1 หัวใจ');}checkWin(S);}
+function hitPlayer(S,pi,from,flat){const m=S.p[pi].mons[from];if(!m)return;const hn=m.boss?2:1;hurtP(S,1-pi,hn);log(S,CARDS[m.cid].name+' โจมตี '+S.p[1-pi].name+' เสีย '+hn+' หัวใจ');isgGain(S,pi,m);if(pk(m,'double')&&!m.nab&&flat==null){hurtP(S,1-pi,hn);log(S,CARDS[m.cid].name+' โจมตีซ้ำ เสียอีก '+hn+' หัวใจ');}checkWin(S);}
 function resolveGuard(S,yes){const p=S.pend;S.pend=null;const pi=1-p.who,P=S.p[p.who];
  if(yes){const g=guardOf(S,p.who);if(g){P.energy-=g.cost;let id;if(g.w==='h'){id=P.hand.splice(g.i,1)[0];P.disc.push(id);}else{const m=P.mons[g.i];id=m.cid;P.disc.push(m.cid,...m.eq);P.mons[g.i]=null;}log(S,CARDS[id].name+' ของ '+P.name+' รับความเสียหายแทนผู้เล่น (−'+g.cost+' พลังงาน) แล้วถูกทิ้ง');cleanup(S);checkWin(S);return;}log(S,'พลังงานไม่พอที่จะใช้ความสามารถนี้');}
  hitPlayer(S,pi,p.from,p.flat);cleanup(S);checkWin(S);}
@@ -1624,14 +1624,14 @@ const VIEWS={
   const fight=dc?'<div class="err">'+esc(dc)+'</div><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button>':'';
   return '<section class="sec" style="max-width:520px"><h2>👹 โหมดบอส</h2><p class="sub">เด็คที่ใช้: '+esc(d.name)+' ('+dTotal(d.cards)+' ใบ) · ศัตรูมีการ์ดบอสใบเดียว ทำลายมันให้ได้</p>'+
   '<div class="stack">'+
-  '<div class="panel stack"><b>👹 บอส Gem ST-7 (ธรรมดา)</b><div class="muted" style="font-size:14px;line-height:1.7">HP '+fmt(NB_HP)+' · DEF 500 · ภูมิคุ้มกันทุกสถานะ · เปลี่ยนโหมดทุก 5 เทิร์นของบอส<br>รางวัล: เงิน '+fmt(BOSS_RW.normal.money)+' · เพชร '+BOSS_RW.normal.gems+' · 5% Gem ST-7 · 0.1% Gem ST-7 Shiny</div>'+(dc?'':'<button class="btn pri" data-act="startboss" data-a="normal">ท้าบอส</button>')+'</div>'+
+  '<div class="panel stack"><b>👹 บอส Gem ST-7 (ธรรมดา)</b><div class="muted" style="font-size:14px;line-height:1.7">HP '+fmt(NB_HP)+' · DEF 500 · ภูมิคุ้มกันทุกสถานะ · เปลี่ยนโหมดทุก 5 เทิร์นของบอส<br>รางวัล: เงิน '+fmt(BOSS_RW.normal.money)+' · เพชร '+BOSS_RW.normal.gems+' · 5% Gem ST-7 · 0.1% Gem ST-7 Shiny</div>'+(dc?'':'<button class="btn pri" data-act="startboss" data-a="normal">ท้าบอส</button><button class="btn" data-act="bossroom" data-a="b">👥 สร้างห้องกับเพื่อน (บอสแรงขึ้น ×2 · HP '+fmt(NB_HP*2)+')</button>')+'</div>'+
   '<div class="panel stack"><b>🌍 บอสโลก (ทุกคนช่วยกันตี)</b>'+
   (w.load?'<div class="muted">กำลังโหลด…</div>':(!w.ok?'<div class="err">โหลดบอสโลกไม่สำเร็จ'+(w.err?' ('+esc(w.err)+')':'')+' — ต้องวางกฎ Firebase ใหม่</div><button class="btn sm" data-act="bossopen">ลองใหม่</button>':
   '<div class="hp"><i style="width:'+pc+'%"></i><span>'+fmt(left)+' / '+fmt(WB_MAX)+'</span></div>'+
   '<div class="muted" style="font-size:14px;line-height:1.7">รีเซ็ตใน '+bossLeft(wbLeft())+' (ทุก 2 วัน)<br>ดาเมจรวมของคุณรอบนี้: <b>'+fmt(w.dm||0)+'</b> · สิทธิ์วันนี้เหลือ '+att+'/'+WB_ATT+' ครั้ง<br>รางวัลเมื่อบอสตาย (ทุกคนที่ทำดาเมจ): เงิน '+fmt(BOSS_RW.world.money)+' · เพชร '+BOSS_RW.world.gems+' · 10% Gem ST-7 · 1% Gem ST-7 Shiny</div>'+
   (dead?(w.dm>0?(w.cl?'<div class="muted">รับรางวัลรอบนี้แล้ว</div>':'<button class="btn pri" data-act="wbclaim">🎁 รับรางวัลบอสโลก</button>'):'<div class="muted">บอสตายแล้ว แต่คุณไม่ได้ทำดาเมจ</div>'):
-   (dc?'':(att>0?'<button class="btn pri" data-act="startboss" data-a="world">ตีบอสโลก</button>':'<div class="muted">วันนี้ใช้สิทธิ์ครบแล้ว</div>')))))+'</div>'+
-  fight+'</div></section>';
+   (dc?'':(att>0?'<button class="btn pri" data-act="startboss" data-a="world">ตีบอสโลก</button><button class="btn" data-act="bossroom" data-a="w">👥 สร้างห้องตีบอสโลกกับเพื่อน (ATK บอส ×2)</button>':'<div class="muted">วันนี้ใช้สิทธิ์ครบแล้ว</div>')))))+'</div>'+
+  '<p class="muted" style="font-size:13px">เพื่อนเข้าห้องบอสด้วยรหัสห้องที่หน้า "เล่นกับเพื่อน" → เข้าห้อง</p>'+fight+'</div></section>';
  },
  ai(){
   const d=activeDeck(),dc=deckCheck(d.cards,App.acc.cards);const lv=App.level||'normal';
@@ -1644,7 +1644,7 @@ const VIEWS={
   const d=activeDeck(),dc=deckCheck(d.cards,App.acc.cards),R=App.roomUI||{};
   if(!CAPS.room)return '<section class="sec" style="max-width:520px"><h2>เล่นกับเพื่อน</h2><div class="panel">'+ROOM_NA+'</div></section>';
   return '<section class="sec" style="max-width:520px"><h2>เล่นกับเพื่อน</h2><p class="sub">เด็คที่ใช้: '+esc(d.name)+' ('+dTotal(d.cards)+' ใบ)</p>'+(dc?'<p class="err">'+esc(dc)+'</p><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button>':
-  (R.mm?'<div class="panel stack"><div class="muted">กำลังหาคู่ · '+(R.kind==='e'?'×2 1v1':R.kind==='t'?'2v2 (ต้องครบ 4 คน)':'1v1')+'</div><div class="code" style="font-size:22px">🔎</div><div class="muted">รอผู้เล่นที่กดจับคู่โหมดเดียวกันพร้อมกัน ถ้าครบจะเข้าเกมให้เอง (สูงสุด 2 นาที)</div><button class="btn" data-act="roomleave">ยกเลิก</button></div>':R.code?'<div class="panel stack"><div class="muted">'+(R.role==='host'?(R.kind==='e'?'ห้อง ×2 · ':R.kind==='t'?'ห้อง 2v2 · ':'')+'รหัสห้อง ส่งให้เพื่อน':'กำลังเข้าห้อง')+'</div><div class="code">'+esc(R.code.toUpperCase())+'</div><div class="muted" id="r-status">'+esc(R.status||'')+'</div><button class="btn" data-act="roomleave">ยกเลิก</button></div>':
+  (R.mm?'<div class="panel stack"><div class="muted">กำลังหาคู่ · '+(R.kind==='e'?'×2 1v1':R.kind==='t'?'2v2 (ต้องครบ 4 คน)':'1v1')+'</div><div class="code" style="font-size:22px">🔎</div><div class="muted">รอผู้เล่นที่กดจับคู่โหมดเดียวกันพร้อมกัน ถ้าครบจะเข้าเกมให้เอง (สูงสุด 2 นาที)</div><button class="btn" data-act="roomleave">ยกเลิก</button></div>':R.code?'<div class="panel stack"><div class="muted">'+(R.role==='host'?(R.kind==='b'?'ห้องบอส (2 คน) · ':R.kind==='w'?'ห้องบอสโลก (2 คน) · ':R.kind==='e'?'ห้อง ×2 · ':R.kind==='t'?'ห้อง 2v2 · ':'')+'รหัสห้อง ส่งให้เพื่อน':'กำลังเข้าห้อง')+'</div><div class="code">'+esc(R.code.toUpperCase())+'</div><div class="muted" id="r-status">'+esc(R.status||'')+'</div><button class="btn" data-act="roomleave">ยกเลิก</button></div>':
   '<div class="panel stack" style="margin-bottom:12px"><h3>จับคู่อัตโนมัติ</h3><p class="muted" style="font-size:14px">กดแล้วระบบหาผู้เล่นที่หาคู่โหมดเดียวกันอยู่ ไม่ต้องใช้รหัสห้อง</p><button class="btn pri" data-act="mmstart" data-a="n">🔎 จับคู่ 1v1</button><button class="btn" data-act="mmstart" data-a="e">🔎 จับคู่ ×2 (1v1)</button><button class="btn" data-act="mmstart" data-a="t">🔎 จับคู่ 2v2 (4 คน)</button></div><div class="two"><div class="panel stack"><h3>สร้างห้อง</h3><button class="btn pri" data-act="roomhost" data-a="n">สร้างห้อง 1v1</button><button class="btn" data-act="roomhost" data-a="e">สร้างห้อง ×2</button><button class="btn" data-act="roomhost" data-a="t">สร้างห้อง 2v2 (4 คน)</button></div>'+
   '<form data-form="join" class="panel stack"><h3>เข้าห้อง</h3><input id="j-code" maxlength="6" placeholder="รหัสห้อง" autocomplete="off" autocapitalize="characters"><div class="err" id="j-err"></div><button class="btn pri" type="submit">เข้าห้อง</button></form></div>'))+'</section>';
  },
@@ -1937,7 +1937,7 @@ function mkP(name,deck,opt){
  opt=opt||{};const P={name,hp:MAXHP,energy:(opt.startEnergy&&opt.startEnergy[1])||3,deck:shuffle(deck.slice()),hand:[],disc:[],mons:[null,null,null],terr:null,passives:[],turnNo:0,eBonus:(opt.eBonus&&opt.eBonus[1])||0};
  const n=(opt.startHand&&opt.startHand[1])||4;for(let i=0;i<n&&P.deck.length;i++)P.hand.push(P.deck.pop());return P;
 }
-function tDuel(a,f,cur){const T=G.T;return {turn:T.turn,cur:cur==null?0:cur,over:null,log:T.log,uid:T.uid,p:[T.p[a],T.p[f]],k:T.k,pend:null,auto:1};}
+function tDuel(a,f,cur){const T=G.T;return {turn:T.turn,cur:cur==null?0:cur,over:null,log:T.log,uid:T.uid,p:[T.p[a],T.p[f]],k:T.k,pend:null,auto:1,boss:T.boss||undefined};}
 function tSync(S){G.T.uid=S.uid;G.T.turn=S.turn;}
 function tShowFoe(){const T=G.T;if(T.alive[G.foe])return G.foe;const f=tFoes(T,0)[0];return f==null?G.foe:f;}
 function tBestFoe(s){const T=G.T,fs=tFoes(T,s);if(!fs.length)return 1;return fs.slice().sort((x,y)=>(T.p[x].hp*10+T.p[x].mons.filter(Boolean).length)-(T.p[y].hp*10+T.p[y].mons.filter(Boolean).length))[0];}
@@ -2019,7 +2019,7 @@ function startTeam(){
 function teamLbl(V){const T=G.T;return T.over?'จบเกม':(V.pend&&V.pend.me?'เลือกว่าจะปัดไหม':(T.cur===0?'ตาของคุณ':'ตาของ '+nameH(T.p[T.cur].name)));}
 function teamBarH(){
  const T=G.T;let h='<div class="panel" style="margin-bottom:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="muted" style="font-size:13px">โจมตีศัตรู:</span>';
- [1,3].forEach(s=>{const P=T.p[s],on=G.foe===s;h+='<button class="btn sm'+(on?' pri':'')+'" data-act="foe" data-a="'+s+'"'+(T.alive[s]?'':' disabled')+'>'+esc(P.name)+' ♥'+Math.max(0,P.hp)+(T.alive[s]?'':' ✕')+'</button>';});
+ [1,3].filter(s=>!T.boss||T.alive[s]).forEach(s=>{const P=T.p[s],on=G.foe===s;h+='<button class="btn sm'+(on?' pri':'')+'" data-act="foe" data-a="'+s+'"'+(T.alive[s]?'':' disabled')+'>'+esc(P.name)+' ♥'+Math.max(0,P.hp)+(T.alive[s]?'':' ✕')+'</button>';});
  if(!T.alive[0])h+='<span class="err" style="font-size:13px">คุณถูกกำจัด · เพื่อนเล่นต่อ</span>';
  return h+'</div>';
 }
@@ -2136,19 +2136,27 @@ function renderGame(){if(App.view==='game'&&G){try{titleAnn();}catch(e){}try{gem
 // ที่นั่งจริง 0=เจ้าของห้อง 2=เพื่อนร่วมทีม 1,3=ศัตรู ; แต่ละคนเห็นตัวเองเป็นที่นั่ง 0 (หมุนที่นั่ง)
 const otL=h=>[h,(h+1)%4,(h+2)%4,(h+3)%4];
 const otFoes=(T,s)=>[0,1,2,3].filter(x=>T.alive[x]&&x%2!==s%2);
-function otDuel(T,a,f,cur){return {turn:T.turn,cur:cur||0,over:null,log:T.log,uid:T.uid,p:[T.p[a],T.p[f]],k:T.k,pend:null,auto:1};}
+function otDuel(T,a,f,cur){return {turn:T.turn,cur:cur||0,over:null,log:T.log,uid:T.uid,p:[T.p[a],T.p[f]],k:T.k,pend:null,auto:1,boss:T.boss||undefined};}
 function otSync(T,S){T.uid=S.uid;T.turn=S.turn;}
 function otHostInit(room,seats){
  const T={p:seats.map(s=>mkP(s.name,s.deck,{})),alive:[true,true,true,true],hum:seats.map(s=>!!s.human),net:seats.map(s=>s.peer||null),lv:seats.map(()=>'normal'),turn:0,uid:1,k:1,log:[],cur:0,over:null,acts:0,sf:null};
  return {T,D:null,room,timer:0,tok:Math.random()};
 }
+function otHostInitBoss(room,h,g,o){
+ const bc=CARDS.a12,B=mkP('บอส Gem ST-7',[],{}),D=mkP('-',[],{});B.energy=0;D.hp=0;
+ const T={p:[mkP(h.name,h.deck,{}),B,mkP(g.name,g.deck,{}),D],alive:[true,true,true,false],hum:[true,false,true,false],net:['host',null,g.peer,null],lv:['normal','boss','normal','normal'],turn:0,uid:1,k:1,log:[],cur:0,over:null,acts:0,sf:null,oi:0,
+  boss:{kind:o.kind,pid:o.pid||null,bt:0,lt:0,start:o.hp,max:o.max}};
+ B.mons[0]={cid:'a12',uid:T.uid++,atk:bc.atk*o.mult,hp:o.hp,maxhp:o.max,def:500,eq:[],on:0,att:false,haste:false,boss:1,gm:'sword',gb:0,gk:0};
+ return {T,D:null,room,timer:0,tok:Math.random(),last:0};
+}
 function otCheck(H){
  const T=H.T;
  for(let s=0;s<4;s++){if(!T.alive[s])continue;const P=T.p[s];
-  if(P.hp<=0||P.deck.length===0){T.alive[s]=false;const why=P.hp<=0?(P.surr?'ยอมแพ้':'หัวใจหมด'):'กองการ์ดหมด';
+  const bdead=T.boss&&s===1&&(!P.mons[0]||!P.mons[0].boss||P.mons[0].hp<=0);
+  if(T.boss&&s===1?bdead:(P.hp<=0||P.deck.length===0)){T.alive[s]=false;const why=T.boss&&s===1?'ถูกทำลาย':P.hp<=0?(P.surr?'ยอมแพ้':'หัวใจหมด'):'กองการ์ดหมด';
    P.mons.forEach((m,i)=>{if(m){P.disc.push(m.cid,...m.eq);P.mons[i]=null;}});if(P.terr){P.disc.push(P.terr);P.terr=null;}
    T.log.push(P.name+' ถูกกำจัด ('+why+')');}}
- if(!T.over){const a=T.alive[0]||T.alive[2],b=T.alive[1]||T.alive[3];if(!a||!b)T.over={team:a?0:1,reason:'ทีมหนึ่งถูกกำจัดครบ'};}
+ if(!T.over){const a=T.alive[0]||T.alive[2],b=T.alive[1]||T.alive[3];if(!a||!b)T.over={team:a?0:1,reason:T.boss?(a?'ทำลายบอสได้':'ผู้เล่นทั้งสองแพ้บอส'):'ทีมหนึ่งถูกกำจัดครบ'};}
 }
 function otSnap(H,h){
  const T=H.T,L=otL(h);
@@ -2157,8 +2165,8 @@ function otSnap(H,h){
   else if(i===2){o.hand=P.hand.slice();o.deck=P.deck.map(()=>null);}
   else{o.hand=P.hand.map(()=>null);o.deck=P.deck.map(()=>null);}
   return o;});
- const snap={T:{p,alive:L.map(x=>T.alive[x]),turn:T.turn,uid:T.uid,k:T.k,log:T.log.slice(-12),cur:L.indexOf(T.cur),over:T.over?{win:T.over.team===h%2,reason:T.over.reason}:null,lv:[null,null,null,null]},pend:null};
- if(H.D&&H.D.f===h&&H.D.S.pend){snap.pend={a:L.indexOf(H.D.a),p:H.D.S.pend};}
+ const snap={T:{p,alive:L.map(x=>T.alive[x]),turn:T.turn,uid:T.uid,k:T.k,log:T.log.slice(-12),cur:L.indexOf(T.cur),over:T.over?{win:T.over.team===h%2,reason:T.over.reason}:null,lv:[null,null,null,null],boss:T.boss?{kind:T.boss.kind,pid:T.boss.pid,bt:T.boss.bt,start:T.boss.start,max:T.boss.max}:null},pend:null};
+ if(H.D&&H.D.bs){if(H.D.hs===h&&H.D.S.pend)snap.pend={a:L.indexOf(1),p:Object.assign({},H.D.S.pend,{who:1})};}else if(H.D&&H.D.f===h&&H.D.S.pend){snap.pend={a:L.indexOf(H.D.a),p:H.D.S.pend};}
  return JSON.parse(JSON.stringify(snap));
 }
 function otBroadcast(H){
@@ -2173,11 +2181,15 @@ function otTick(H){
 }
 function otBegin(H,s){
  const T=H.T;T.cur=s;T.acts=0;T.sf=null;H.D=null;const fs=otFoes(T,s);
+ if(T.boss&&s===1){if(!fs.length){otCheck(H);otTick(H);return;}
+  const f=fs.indexOf(H.last)>=0?H.last:fs[0];T.sf=f;const S=otDuel(T,f,1,1);S.foes=[T.p[f]];beginTurn(S);
+  if(S.boss.lt!==S.turn){S.boss.lt=S.turn;bossTurn(S);}otSync(T,S);otCheck(H);otTick(H);return;}
+ if(T.boss)H.last=s;
  if(!fs.length){otCheck(H);otTick(H);return;}
  const S=otDuel(T,s,fs[0]);S.foes=fs.map(x=>T.p[x]);beginTurn(S);otSync(T,S);otCheck(H);
  otTick(H);
 }
-function otNext(H){const T=H.T;let n=T.cur;for(let i=0;i<4;i++){n=(n+1)%4;if(T.alive[n])break;}otBegin(H,n);}
+function otNext(H){const T=H.T;if(T.boss){const seq=[0,1,2,1];for(let i=0;i<4;i++){T.oi=((T.oi||0)+1)%4;const n=seq[T.oi];if(T.alive[n]){otBegin(H,n);return;}}return;}let n=T.cur;for(let i=0;i<4;i++){n=(n+1)%4;if(T.alive[n])break;}otBegin(H,n);}
 function otEnd(H){const T=H.T,s=T.cur;T.p[s].mons.forEach(m=>{if(m&&m.dis>0)m.dis--;if(m&&m.nab>0)m.nab--;if(m&&m.abk>0)m.abk--;});if(T.p[s].terrDis>0)T.p[s].terrDis--;otNext(H);}
 function otBestFoe(T,s){const fs=otFoes(T,s);if(!fs.length)return null;return fs.slice().sort((x,y)=>(T.p[x].hp*10+T.p[x].mons.filter(Boolean).length)-(T.p[y].hp*10+T.p[y].mons.filter(Boolean).length))[0];}
 function otAfter(H,a,f,S){
@@ -2187,8 +2199,19 @@ function otAfter(H,a,f,S){
   resolvePend(S,aiRespond(S,S.pend,T.lv[owner]||'normal'));}
  H.D=null;otSync(T,S);otCheck(H);otTick(H);
 }
+function otAfterB(H,hs,S){
+ const T=H.T;let n=0;
+ while(S.pend&&n++<6){
+  if(S.pend.who===0&&T.hum[hs]){H.D={a:hs,f:1,S,bs:1,hs};otSync(T,S);otTick(H);return;}
+  resolvePend(S,aiRespond(S,S.pend,S.pend.who===0?'normal':'boss'));}
+ H.D=null;otSync(T,S);otCheck(H);otTick(H);
+}
 function otAiStep(H){
  const T=H.T,s=T.cur;if(T.over||H.D||T.hum[s]||!T.alive[s])return;
+ if(T.boss&&s===1){const f=T.sf!=null&&T.alive[T.sf]?T.sf:otFoes(T,1)[0];if(f==null){otEnd(H);return;}T.sf=f;
+  const S=otDuel(T,f,1,1);S.foes=[T.p[f]];const a=T.acts++<30?aiPick(S,1,'boss'):{t:'end'};
+  if(!a||a.t==='end'||a.t==='sur'){otEnd(H);return;}
+  const r=act(S,1,a);if(!r.ok){otEnd(H);return;}otAfterB(H,f,S);return;}
  let f=T.sf!=null&&T.alive[T.sf]?T.sf:otBestFoe(T,s);T.sf=f;
  if(f==null){otEnd(H);return;}
  const S=otDuel(T,s,f),lv=T.lv[s];
@@ -2201,8 +2224,8 @@ function otErr(H,s,msg){if(s===0)toast(msg);else if(H.T.net[s])H.room.emit('tvie
 function otAct(H,s,a,foeRot){
  const T=H.T;if(T.over||!T.alive[s])return;
  if(a.t==='sur'){T.p[s].surr=1;T.p[s].hp=0;otCheck(H);if(H.D&&!T.alive[H.D.f]){H.D=null;}if(!T.over&&T.cur===s)otNext(H);else otTick(H);return;}
- if(H.D){const D=H.D;if(D.f!==s||a.t!=='resp'){otErr(H,s,'ตอบคำถามก่อน');return;}
-  const r=act(D.S,1,{t:'resp',y:a.y===true});if(!r.ok){otErr(H,s,r.err);return;}otAfter(H,D.a,D.f,D.S);return;}
+ if(H.D){const D=H.D;if((D.bs?D.hs:D.f)!==s||a.t!=='resp'){otErr(H,s,'ตอบคำถามก่อน');return;}
+  const r=act(D.S,D.bs?0:1,{t:'resp',y:a.y===true});if(!r.ok){otErr(H,s,r.err);return;}if(D.bs)otAfterB(H,D.hs,D.S);else otAfter(H,D.a,D.f,D.S);return;}
  if(T.cur!==s){otErr(H,s,'ยังไม่ถึงเทิร์นของคุณ');return;}
  if(a.t==='end'){otEnd(H);return;}
  const L=otL(s);let f=L[+foeRot];if(!(f>=0&&T.alive[f]&&f%2!==s%2))f=otBestFoe(T,s);
@@ -2215,7 +2238,8 @@ function otAct(H,s,a,foeRot){
 function otLeft(H,peer){
  const T=H.T,s=T.net.indexOf(peer);if(s<1||!T.hum[s])return;
  T.hum[s]=false;T.net[s]=null;T.lv[s]='normal';T.log.push(T.p[s].name+' หลุดจากเกม AI เล่นแทน');
- if(H.D&&H.D.f===s){const D=H.D;resolvePend(D.S,false);otAfter(H,D.a,D.f,D.S);return;}
+ if(H.D&&H.D.bs&&H.D.hs===s){const D=H.D;resolvePend(D.S,false);otAfterB(H,D.hs,D.S);return;}
+ if(H.D&&!H.D.bs&&H.D.f===s){const D=H.D;resolvePend(D.S,false);otAfter(H,D.a,D.f,D.S);return;}
  otTick(H);
 }
 // ---- ฝั่งผู้ชม (ทั้งเจ้าของห้องและผู้เล่นอื่น) ----
@@ -2226,8 +2250,25 @@ function otApply(sn){
  else{const mine=T.cur===0&&!T.over;G.S=tDuel(0,G.foe,mine?0:1);G.me=0;}
  G.V=view(G.S,G.me);
  if(App.view!=='game')App.view='game';
- if(T.over&&!G.done){otFinish(T.over);return;}
+ if(T.boss&&!G.bcnt){G.bcnt=1;if(T.boss.kind==='w'){const a=App.acc,dk=dayKey();a.wbd=(a.wbd&&a.wbd.d===dk)?a.wbd:{d:dk,n:0};a.wbd.n++;persist();}}
+ if(T.over&&!G.done){if(T.boss)bossRoomOver(T);else otFinish(T.over);return;}
  renderGame();
+}
+async function bossRoomOver(T){
+ if(G.done)return;G.done=true;const won=!!T.over.win,B=T.boss;let h='<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ล้มบอสได้!':'แพ้บอส')+'</div><div class="muted">'+esc(T.over.reason||'')+'</div>';
+ if(B.kind==='b'){
+  if(won){const got=await bossGrant('normal');h+=bossRewardH('normal',got);}else h+='<div class="muted">แพ้บอสไม่ได้รางวัล</div>';
+ }else{
+  const bm=T.p.map(P=>P.mons[0]).find(m=>m&&m.boss);let dmg=won?B.start:Math.max(0,B.start-(bm?Math.max(0,bm.hp):B.start));dmg=Math.min(dmg,WB_MAX);
+  h+='<div>ทีมทำดาเมจใส่บอสโลกรอบนี้ <b class="win">'+fmt(dmg)+'</b></div>';
+  if(dmg>0){try{
+   if(G.H)await fbDb.ref('wboss/'+B.pid+'/tot').transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+   await fbDb.ref('wboss/'+B.pid+'/dm/'+App.id).transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+   h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว'+(won?' · ถ้าบอสโลกตายไปแล้วกดรับรางวัลได้ที่หน้าบอส':'')+'</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ (ต้องวางกฎ Firebase ใหม่)</div>';}}
+  loadWb();
+ }
+ h+='<button class="btn pri" data-act="bossopen">กลับหน้าบอส</button></div>';
+ if(App.view==='game')renderGame();openModal(h);
 }
 function otFinish(o){
  if(G.done)return;G.done=true;const a=App.acc,won=!!o.win;let reward=won?500:250;if(o.noReward)reward=0;
@@ -2365,11 +2406,33 @@ document.addEventListener('submit',async e=>{
  }catch(er){m.textContent='เกิดข้อผิดพลาด: '+((er&&er.message)||er);}
 });
 async function roomHost(codeArg,kind){
- kind=kind==='e'||kind==='t'?kind:'n';const d=activeDeck();if(deckCheck(d.cards,App.acc.cards))return;
+ kind=kind==='e'||kind==='t'||kind==='b'||kind==='w'?kind:'n';const d=activeDeck();if(deckCheck(d.cards,App.acc.cards))return;
+ if(kind==='w'){const w=App.wb;if(!w||!w.ok){toast('ยังโหลดบอสโลกไม่ได้');go('boss');return;}if(w.tot>=WB_MAX){toast('บอสโลกตายแล้ว');go('boss');return;}if(wbAtt()<=0){toast('วันนี้ใช้สิทธิ์ครบแล้ว');go('boss');return;}}
  const code=codeArg||genCode();App.roomUI={code,role:'host',kind,status:'กำลังเปิดห้อง…'};render();
  try{
   const room=await CAPS.room.join('cg-'+code);const off=[];
   const g={room,deck:deckList(d.cards),pas:myPas(),atkb:(tFx()||{}).a||0};App.roomUI.g=g;
+  if(kind==='b'||kind==='w'){
+   App.roomUI.status='รอเพื่อนเข้าห้อง (2 คน)…';
+   off.push(room.on('hello',m=>{
+    if(m.isMe||m.sameTab||!m.data||!App.roomUI||App.roomUI.started)return;tiSet(String(m.data.name||'').slice(0,16),m.data.ti);snSet(String(m.data.name||'').slice(0,16),m.data.sn);
+    const dk=Array.isArray(m.data.deck)?m.data.deck.filter(x=>typeof x==='string'&&CARDS[x]):[];
+    const cnt={};dk.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+    if(dk.length<MINDECK||dk.length>MAXDECK||dk.length!==m.data.deck.length||dRangers(cnt)>MAXRANGER||Object.keys(cnt).some(x=>cnt[x]>maxCopy(CARDS[x]))){room.emit('tview',{to:m.peer,rej:'เด็คของคุณไม่ถูกต้องตามกติกา'}).catch(()=>{});return;}
+    if(kind==='w'&&!(+m.data.att>0)){room.emit('tview',{to:m.peer,rej:'สิทธิ์ตีบอสโลกวันนี้ของคุณหมดแล้ว'}).catch(()=>{});return;}
+    App.roomUI.started=true;const w=App.wb,n=2;
+    const H=otHostInitBoss(room,{name:App.acc.name,deck:g.deck},{name:String(m.data.name||'เพื่อน').slice(0,16),deck:dk,peer:m.peer},kind==='w'?{kind,pid:w.pid,hp:Math.max(1,WB_MAX-w.tot),max:WB_MAX,mult:n}:{kind,hp:NB_HP*n,max:NB_HP*n,mult:n});
+    G=newG('tv',{H,room,foe:1,cleanup:()=>{clearTimeout(H.timer);H.tok=0;off.forEach(f=>f());room.leave().catch(()=>{});App.roomUI=null;}});
+    G.T=otSnap(H,0).T;App.view='game';
+    off.push(room.on('tact',mm=>{
+     if(!G||!G.H||!mm.data||!mm.data.a||typeof mm.data.a!=='object')return;
+     const s=G.H.T.net.indexOf(mm.peer);if(s<1)return;otAct(G.H,s,mm.data.a,+mm.data.foe);}));
+    off.push(room.onPeers(ch=>{if(G&&G.H)ch.left.forEach(p=>otLeft(G.H,p.peer));}));
+    otBegin(H,0);
+   }));
+   App.roomUI.off=off;if(App.view==='room')render();
+   return;
+  }
   if(kind==='t'){
    const lobby=[];App.roomUI.lobby=lobby;
    const upd=()=>{if(App.roomUI&&!App.roomUI.started){App.roomUI.status='รอผู้เล่น '+(lobby.length+1)+'/4 (คนแรกที่เข้าเป็นเพื่อนร่วมทีม)';if(App.view==='room')render();}};
@@ -2428,7 +2491,7 @@ async function roomJoin(code){
  try{
   const room=await CAPS.room.join('cg-'+code),off=[];let tries=0,timer=0;
   const hello=()=>{if(G&&(G.mode==='guest'||G.mode==='tv'))return;if(++tries>12){App.roomUI&&(App.roomUI.status='ไม่พบโฮสต์ ตรวจรหัสห้องแล้วลองใหม่');if(App.view==='room')render();return;}
-   room.emit('hello',{name:App.acc.name,ti:(titleOf(App.acc)||{}).id||'',sn:snMine(),pas:myPas(),deck:deckList(d.cards)}).catch(()=>{});timer=setTimeout(hello,2500);};
+   room.emit('hello',{att:wbAtt(),name:App.acc.name,ti:(titleOf(App.acc)||{}).id||'',sn:snMine(),pas:myPas(),deck:deckList(d.cards)}).catch(()=>{});timer=setTimeout(hello,2500);};
   const cleanup=()=>{clearTimeout(timer);off.forEach(f=>f());room.leave().catch(()=>{});App.roomUI=null;};
   off.push(room.on('tview',m=>{
    if(m.isMe||m.sameTab||!m.data||m.data.to!==room.peer)return;tiMerge(m.data.ti);snMerge(m.data.sn);
@@ -2471,6 +2534,7 @@ const ACTIONS={
  startai(){startAI();},
  bossopen(){closeModal();if(App.view!=='boss')go('boss');loadWb();},
  startboss(k){startBoss(k);},
+ bossroom(k){go('room');roomHost(undefined,k);},
  async wbclaim(){const w=App.wb;if(!w||!w.ok||w.tot<WB_MAX||!(w.dm>0)||w.cl)return;
   let ok=false;try{const r=await fbDb.ref('wboss/'+w.pid+'/cl/'+App.id).transaction(c=>c?undefined:true);ok=!!(r&&r.committed);}catch(e){toast('รับไม่สำเร็จ ลองใหม่');return;}
   if(!ok){w.cl=true;render();return;}
