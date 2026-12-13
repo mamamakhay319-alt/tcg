@@ -306,6 +306,24 @@ label.f{display:grid;gap:5px;font-size:14.5px;color:var(--mut)}
 #nav button i{font-style:normal;font-size:21px;line-height:1.1}
 #nav button[aria-current=page]{color:var(--brass);background:rgba(226,174,76,.1)}
 body.hasnav #main{padding-bottom:84px}
+
+.qs{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.q{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.q.cl{opacity:.55}
+.qt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.qt b{font:500 15.5px var(--ff-d)}
+.qt small{color:var(--mut);font-size:12.5px}
+.qb{height:5px;border-radius:3px;background:#0d1a1f;overflow:hidden}
+.qb i{display:block;height:100%;background:linear-gradient(90deg,var(--brass-d),var(--brass))}
+.lbx{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.lr{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--bg2);font-size:14.5px}
+.lr>span:first-child{width:28px;text-align:center}
+.lr>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr.me{outline:1px solid var(--brass);background:#2a2314}
+.srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);margin-bottom:6px}
+.srow .rk{width:24px;color:var(--brass);font:500 15px var(--ff-d)}
+.srow .sn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sv{color:var(--mut);font-size:13px}
 </style>
 </head><body>
 <div style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#e0a100;color:#000;font:700 11px sans-serif;text-align:center;padding:1px 0;pointer-events:none">BETA · ข้อมูลทดสอบแยกจากเกมจริง</div><div id="app"><header class="top" id="top"></header><main id="main"></main></div><nav id="nav" hidden></nav><div id="modal" class="modal" hidden></div><div id="toast" class="toast" hidden role="status"></div>
@@ -1532,7 +1550,7 @@ const VIEWS={
    '<button class="mode" data-act="go" data-a="room"><i>👥</i><h3>เล่นกับเพื่อน</h3><p>สร้างห้อง/ใส่รหัส ชนะ 500</p></button>'+
    '<button class="mode" data-act="go" data-a="team"><i>🛡️</i><h3>เล่น 2v2</h3><p>คุณ + AI สู้ AI 2 ตัว</p></button>'+
    '<button class="mode ev" data-act="go" data-a="event"><i>✦</i><h3>อีเว้นท์ ×2</h3><p>AI ระดับยาก ชนะรับ 5,000</p></button></div>'+
-   '<div class="sechd">📦 เมนู</div><div class="mt3">'+
+   questH()+'<div class="sechd">📦 เมนู</div><div class="mt3">'+
    '<button class="mt" data-act="go" data-a="gacha"><i>🎰</i><b>กาชา</b><small>สุ่มการ์ด</small></button>'+
    '<button class="mt" data-act="go" data-a="decks"><i>🧩</i><b>จัดเด็ค</b><small>'+(d?esc(d.name):'สร้างเด็ค')+'</small></button>'+
    '<button class="mt" data-act="recsopen"><i>⭐</i><b>เด็คแนะนำ</b><small>ผู้เล่นแชร์</small></button>'+
@@ -1543,7 +1561,17 @@ const VIEWS={
    '<button class="mt" data-act="go" data-a="titles"><i>🎖️</i><b>ฉายา</b><small>'+(titleOf(a)?esc(titleOf(a).name):'ดูวิธีได้รับ')+'</small></button>'+
    (App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mt" data-act="tradeopen"><i>🔁</i><b>เทรด</b><small>กับเพื่อน</small></button>':'')+
    (App.src==='db'?'<button class="mt" data-act="watchopen"><i>👁</i><b>ดูการแข่ง</b><small>แมตช์สด</small></button>':'')+
+   '<button class="mt" data-act="go" data-a="cstats"><i>📊</i><b>สถิติการ์ด</b><small>การ์ดที่ใช้บ่อย</small></button>'+
    '<button class="mt" data-act="go" data-a="account"><i>👤</i><b>บัญชี</b><small>ตั้งค่า</small></button></div></section>';
+ },
+ cstats(){
+  const a=App.acc,cs=a.cs||{},rows=Object.keys(cs).filter(id=>CARDS[id]&&cs[id][0]>0).map(id=>({id,g:cs[id][0],w:cs[id][1],r:cs[id][1]/cs[id][0]}));
+  const used=rows.slice().sort((x,y)=>y.g-x.g||y.r-x.r).slice(0,10),best=rows.filter(r=>r.g>=3).sort((x,y)=>y.r-x.r||y.g-x.g).slice(0,5);
+  const row=(r,i)=>'<button class="srow" data-act="card" data-a="'+r.id+'"><span class="rk">'+(i+1)+'</span><span class="sn">'+esc(CARDS[r.id].name)+'</span><span class="sv">ใช้ '+r.g+' เกม · ชนะ '+Math.round(r.r*100)+'%</span></button>';
+  const tg=a.tg||0,tw=a.tw||0;
+  return '<section class="sec" style="max-width:520px"><h2>📊 สถิติการ์ด</h2><p class="sub">นับเฉพาะเกมที่เล่นหลังอัปเดตนี้ · การ์ดที่ "ใช้" คือการ์ดที่ลงสนามหรือใช้ในเกมนั้น</p>'+
+  '<div class="panel" style="margin-bottom:14px">เล่นทั้งหมด <b>'+tg+'</b> เกม · ชนะ <b>'+tw+'</b> ('+(tg?Math.round(tw/tg*100):0)+'%)</div>'+
+  (rows.length?'<div class="sechd">🔥 ใช้บ่อยที่สุด</div>'+used.map(row).join('')+'<div class="sechd" style="margin-top:14px">🏅 อัตราชนะสูงสุด (ใช้ ≥ 3 เกม)</div>'+(best.length?best.map(row).join(''):'<div class="muted">ยังมีข้อมูลไม่พอ เล่นให้ครบ 3 เกมต่อใบก่อน</div>'):'<div class="panel muted">ยังไม่มีข้อมูล เล่นสักเกมแล้วกลับมาดูใหม่</div>')+'</section>';
  },
  index(){
   const a=App.acc,rs=['all',...rarList(a)],ts=['all',...Object.keys(TYPN)];
@@ -1670,7 +1698,7 @@ const VIEWS={
   '<div class="panel stack"><b>🌍 บอสโลก (ทุกคนช่วยกันตี)</b>'+
   (w.load?'<div class="muted">กำลังโหลด…</div>':(!w.ok?'<div class="err">โหลดบอสโลกไม่สำเร็จ'+(w.err?' ('+esc(w.err)+')':'')+' — ต้องวางกฎ Firebase ใหม่</div><button class="btn sm" data-act="bossopen">ลองใหม่</button>':
   '<div class="hp"><i style="width:'+pc+'%"></i><span>'+fmt(left)+' / '+fmt(WB_MAX)+'</span></div>'+
-  '<div class="muted" style="font-size:14px;line-height:1.7">รีเซ็ตใน '+bossLeft(wbLeft())+' (ทุก 2 วัน)<br>ดาเมจรวมของคุณรอบนี้: <b>'+fmt(w.dm||0)+'</b> · สิทธิ์วันนี้เหลือ '+att+'/'+WB_ATT+' ครั้ง<br>รางวัลเมื่อบอสตาย (ทุกคนที่ทำดาเมจ): เงิน '+fmt(BOSS_RW.world.money)+' · เพชร '+BOSS_RW.world.gems+' · 10% Gem ST-7 · 1% Gem ST-7 Shiny</div>'+
+  wbTopH(w)+'<div class="muted" style="font-size:14px;line-height:1.7;margin-top:8px">รีเซ็ตใน '+bossLeft(wbLeft())+' (ทุก 2 วัน)<br>ดาเมจรวมของคุณรอบนี้: <b>'+fmt(w.dm||0)+'</b> · สิทธิ์วันนี้เหลือ '+att+'/'+WB_ATT+' ครั้ง<br>รางวัลเมื่อบอสตาย (ทุกคนที่ทำดาเมจ): เงิน '+fmt(BOSS_RW.world.money)+' · เพชร '+BOSS_RW.world.gems+' · 10% Gem ST-7 · 1% Gem ST-7 Shiny</div>'+
   (dead?(w.dm>0?(w.cl?'<div class="muted">รับรางวัลรอบนี้แล้ว</div>':'<button class="btn pri" data-act="wbclaim">🎁 รับรางวัลบอสโลก</button>'):'<div class="muted">บอสตายแล้ว แต่คุณไม่ได้ทำดาเมจ</div>'):
    (dc?'':(att>0?'<button class="btn pri" data-act="startboss" data-a="world">ตีบอสโลก</button><button class="btn" data-act="bossroom" data-a="w">👥 สร้างห้องตีบอสโลกกับเพื่อน (ATK บอส ×2)</button>':'<div class="muted">วันนี้ใช้สิทธิ์ครบแล้ว</div>')))))+'</div>'+
   '<p class="muted" style="font-size:13px">เพื่อนเข้าห้องบอสด้วยรหัสห้องที่หน้า "เล่นกับเพื่อน" → เข้าห้อง</p>'+fight+'</div></section>';
@@ -1887,7 +1915,7 @@ async function pull(b,n){
  pulling=false;if(App.acc!==a||a.money<cost)return;
  a.money-=cost;const res=[],seen={};
  ids.forEach((id,i)=>{const sn=sns[i];res.push({id,sn,isNew:!(a.cards[id]>0)&&!seen[id]});seen[id]=1;a.cards[id]=(a.cards[id]||0)+1;if(sn!=null)addSn(a,id,sn);});
- persist();renderTop();
+ qAdd('pull',n);persist();renderTop();
  const hi=res.filter(r=>['regen','ranger','sec'].includes(CARDS[r.id].rar)).length;
  const shy=res.find(r=>fxHas(r.id));
  let shown=res;if(n>20){const m={},o=[];res.forEach(r=>{if(r.sn!=null){o.push(r);return;}const q=m[r.id];if(q){q.c++;q.isNew=q.isNew||r.isNew;}else{m[r.id]=Object.assign({c:1},r);o.push(m[r.id]);}});const rk=q=>{const x=CARDS[q.id].rar;return x==='shiny'||x==='art'?9:RAR.indexOf(x);};o.sort((x,y)=>rk(y)-rk(x));shown=o;}
@@ -1906,7 +1934,9 @@ function wbAtt(){const a=App.acc,d=dayKey();return (a.wbd&&a.wbd.d===d)?Math.max
 function bossLeft(t){const s=Math.max(0,Math.floor(t/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=24?Math.floor(h/24)+' วัน '+(h%24)+' ชม.':h+' ชม. '+m+' นาที';}
 async function loadWb(){const pid=wbPid();App.wb={pid,tot:0,dm:0,cl:false,ok:false,load:true};
  try{const s=await fbDb.ref('wboss/'+pid).once('value'),v=s.val()||{};const u=App.id;
-  App.wb={pid,tot:Math.min(WB_MAX,Math.max(0,+v.tot||0)),dm:Math.max(0,+((v.dm||{})[u])||0),cl:!!((v.cl||{})[u]),ok:true,load:false};}
+  const dmv=v.dm||{},nmv=v.nm||{},all=Object.keys(dmv).map(k=>({u:k,d:+dmv[k]||0,n:String(nmv[k]||('ผู้เล่น '+k.slice(-4)))})).filter(r=>r.d>0).sort((x,y)=>y.d-x.d);
+  const mi=all.findIndex(r=>r.u===u);
+  App.wb={pid,tot:Math.min(WB_MAX,Math.max(0,+v.tot||0)),dm:Math.max(0,+dmv[u]||0),cl:!!((v.cl||{})[u]),ok:true,load:false,top:all.slice(0,10),np:all.length,me:mi>=0?Object.assign({rank:mi+1},all[mi]):null};}
  catch(e){App.wb={pid,tot:0,dm:0,cl:false,ok:false,load:false,err:(e&&e.code)||'error'};}
  if(App.view==='boss')render();}
 async function bossGrant(kind){const rw=BOSS_RW[kind],a=App.acc,got=[];
@@ -1927,7 +1957,7 @@ function startBoss(kind){
  if(S.cur!==0)setTimeout(aiLoop,900);
 }
 async function bossOver(won){
- const V=G.V,kind=G.boss;let h='<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ล้มบอสได้!':'แพ้บอส')+'</div><div class="muted">'+esc(V.over.reason)+'</div>';
+ const V=G.V,kind=G.boss;gameEnd(won,kind==='world'?'wboss':'boss');let h='<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ล้มบอสได้!':'แพ้บอส')+'</div><div class="muted">'+esc(V.over.reason)+'</div>';
  if(kind==='normal'){
   if(won){const got=await bossGrant('normal');h+=bossRewardH('normal',got);}else h+='<div class="muted">แพ้บอสไม่ได้รางวัล</div>';
   h+='<div class="muted" style="font-size:13px">โหมดนี้ไม่นับสถิติชนะ/แพ้</div>';
@@ -1936,8 +1966,7 @@ async function bossOver(won){
   dmg=won?start:Math.max(0,start-(b?Math.max(0,b.hp):start));dmg=Math.min(dmg,WB_MAX);
   h+='<div>ทำดาเมจใส่บอสโลกรอบนี้ <b class="win">'+fmt(dmg)+'</b></div>';
   if(dmg>0){try{const pid=G.pid;
-   await fbDb.ref('wboss/'+pid+'/tot').transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
-   await fbDb.ref('wboss/'+pid+'/dm/'+App.id).transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+   await wbSubmit(pid,dmg,true);
    h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ (ต้องวางกฎ Firebase ใหม่)</div>';}}
   else h+='<div class="muted">ไม่ได้ทำดาเมจเลย</div>';
   loadWb();
@@ -1945,6 +1974,40 @@ async function bossOver(won){
  h+='<button class="btn pri" data-act="bossopen">กลับหน้าบอส</button></div>';
  openModal(h);
 }
+
+const QPOOL=[
+ {id:'play3',t:'play',n:3,tx:'เล่นเกมให้จบ 3 เกม',m:10000,g:0},
+ {id:'winai1',t:'winai',n:1,tx:'ชนะ AI 1 เกม',m:10000,g:5},
+ {id:'winai3',t:'winai',n:3,tx:'ชนะ AI 3 เกม',m:30000,g:10},
+ {id:'winpvp1',t:'winpvp',n:1,tx:'ชนะผู้เล่นจริง/เพื่อน 1 เกม',m:20000,g:10},
+ {id:'pull5',t:'pull',n:5,tx:'สุ่มกาชา 5 ครั้ง',m:10000,g:5},
+ {id:'boss1',t:'boss',n:1,tx:'ท้าบอส 1 ครั้ง',m:30000,g:10},
+ {id:'wboss1',t:'wboss',n:1,tx:'ตีบอสโลก 1 ครั้ง',m:50000,g:20}];
+function qEnsure(){const a=App.acc,d=dayKey();if(a.q&&a.q.d===d&&Array.isArray(a.q.l))return a.q;
+ let h=0;const s=d+(App.id||'');for(let i=0;i<s.length;i++)h=(Math.imul(h,31)+s.charCodeAt(i))>>>0;
+ let pool=QPOOL.slice();const l=[];
+ while(l.length<3&&pool.length){h=(Math.imul(h,1103515245)+12345)>>>0;const x=pool[(h>>>8)%pool.length];l.push(x.id);pool=pool.filter(y=>y.t!==x.t);}
+ a.q={d,l,p:{},c:{}};return a.q;}
+function qAdd(t,n){try{const q=qEnsure();QPOOL.forEach(x=>{if(x.t===t&&q.l.indexOf(x.id)>=0)q.p[x.id]=Math.min(x.n,(q.p[x.id]||0)+(n||1));});}catch(e){}}
+function gameEnd(won,kind){try{const a=App.acc,u=G&&G.used;a.cs=a.cs||{};
+ if(u)Object.keys(u).forEach(id=>{if(!CARDS[id])return;const r=a.cs[id]=a.cs[id]||[0,0];r[0]++;if(won)r[1]++;});
+ if(G)G.used=null;a.tg=(a.tg||0)+1;if(won)a.tw=(a.tw||0)+1;
+ qAdd('play');if(kind==='ai'&&won)qAdd('winai');if(kind==='pvp'&&won)qAdd('winpvp');if(kind==='boss'||kind==='wboss')qAdd('boss');if(kind==='wboss')qAdd('wboss');persist();}catch(e){}}
+function questH(){const q=qEnsure();
+ return '<div class="sechd">📅 ภารกิจประจำวัน <span class="muted" style="font-size:12px;font-weight:400">รีเซ็ตเที่ยงคืน</span></div><div class="qs">'+q.l.map(id=>{const x=QPOOL.find(y=>y.id===id),p=q.p[id]||0,done=p>=x.n,cl=q.c[id];
+  return '<div class="q'+(cl?' cl':'')+'"><div class="qt"><b>'+x.tx+'</b><small>รางวัล '+fmt(x.m)+(x.g?' + 💎'+x.g:'')+'</small><div class="qb"><i style="width:'+(p/x.n*100)+'%"></i></div></div>'+
+  (cl?'<span class="muted">✓ รับแล้ว</span>':done?'<button class="btn pri sm" data-act="qclaim" data-a="'+id+'">รับ</button>':'<span class="muted">'+p+'/'+x.n+'</span>')+'</div>';}).join('')+'</div>';}
+async function wbSubmit(pid,dmg,host){
+ if(host)await fbDb.ref('wboss/'+pid+'/tot').transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+ await fbDb.ref('wboss/'+pid+'/dm/'+App.id).transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+ try{await fbDb.ref('wboss/'+pid+'/nm/'+App.id).set(String(App.acc.name||'').slice(0,16));}catch(e){}
+}
+function wbTopH(w){
+ if(!w||!w.top||!w.top.length)return '<div class="muted" style="font-size:13px">ยังไม่มีใครทำดาเมจรอบนี้</div>';
+ const row=(r,i)=>'<div class="lr'+(r.u===App.id?' me':'')+'"><span>'+(['🥇','🥈','🥉'][i]||((i+1)+'.'))+'</span><span>'+esc(r.n)+'</span><b>'+fmt(r.d)+'</b></div>';
+ let h='<b style="font-size:14px">🏆 อันดับดาเมจรอบนี้ ('+w.np+' คน)</b><div class="lbx">'+w.top.map(row).join('');
+ if(w.me&&w.me.rank>w.top.length)h+='<div class="muted" style="text-align:center">⋯</div>'+row(w.me,w.me.rank-1).replace(/<span>[^<]*<\/span>/,'<span>'+w.me.rank+'.</span>');
+ return h+'</div>';}
 function startAI(ev){
  const lv=ev?'hard':(App.level||'normal'),d=activeDeck(),first=Math.random()<.5?0:1;
  const nm=AI_OPTS[lv]||{};
@@ -1965,6 +2028,7 @@ function afterAct(){
 }
 function doAct(a){
  if(!G||G.done)return;G.sel=null;
+ if(a.t==='play'){try{let cid=G.V&&G.V.hand&&G.V.hand[a.hi];if(!cid&&G.T&&G.T.p&&G.T.p[0])cid=G.T.p[0].hand[a.hi];if(typeof cid==='string'&&CARDS[cid])(G.used=G.used||{})[cid]=1;}catch(e){}}
  if(G.mode==='team'){teamHumanAct(a);return;}
  if(G.mode==='tv'){otSend(a);return;}
  if(G.mode==='guest'){G.room.emit('act',{a}).catch(()=>toast('ส่งคำสั่งไม่สำเร็จ'));G.focus=null;renderGame();return;}
@@ -2046,7 +2110,7 @@ function tFinish(){
  if(G.done)return;G.done=true;const T=G.T,won=T.over.win,a=App.acc;let reward=0;
  G.S=tDuel(0,tShowFoe(),1);G.me=0;G.D=null;G.V=view(G.S,0);
  if(won){const r=[1,3].map(s=>AI_REWARD[T.lv[s]]||0);reward=Math.round((r[0]+r[1])/2*1.5/50)*50;a.wins++;}else a.losses++;
- const gems=won?GEM_TEAM:0;a.gems=(a.gems||0)+gems;reward=tBonus(reward);a.money+=reward;persist();renderTop();if(App.view==='game')renderGame();
+ gameEnd(won,'ai');const gems=won?GEM_TEAM:0;a.gems=(a.gems||0)+gems;reward=tBonus(reward);a.money+=reward;persist();renderTop();if(App.view==='game')renderGame();
  openModal('<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ทีมคุณชนะ!':'ทีมคุณแพ้')+'</div><div class="muted">'+esc(T.over.reason)+'</div>'+(reward?'<div>ได้รับเงิน <b class="win">+'+fmt(reward)+'</b></div>':'<div class="muted">แพ้ไม่ได้เงิน</div>')+gemLine(gems)+'<button class="btn pri" data-act="leavegame">กลับเมนู</button></div>');
 }
 function startTeam(){
@@ -2079,7 +2143,7 @@ function teamPanelH(){
 function checkOver(){
  const V=G.V;if(!V.over||G.done)return;G.done=true;
  if(G.boss){bossOver(V.over.winner===G.me);return;}
- const won=V.over.winner===G.me,a=App.acc;let reward=0;
+ const won=V.over.winner===G.me,a=App.acc;let reward=0;gameEnd(won,G.mode==='ai'?'ai':'pvp');
  try{const gk=(V.p[V.me]&&V.p[V.me].gk)||{};if(G.mode==='host'||G.mode==='guest'||(G.mode==='ai'&&G.level==='xtreme')){Object.keys(gk).forEach(id=>{if(gk[id]>0){a.kc=a.kc||{};a.kc[id]=(a.kc[id]||0)+gk[id];}});}}catch(e){}
  const nc=(G.mode==='ai'&&(G.event||['easy','normal','hard'].indexOf(G.level)>=0))||(G.S&&G.S.k>1);
  if(G.mode==='ai'){if(won){reward=G.event?EVENT_REWARD:AI_REWARD[G.level];if(!nc)a.wins++;}else if(!nc)a.losses++;}
@@ -2297,15 +2361,14 @@ function otApply(sn){
  renderGame();
 }
 async function bossRoomOver(T){
- if(G.done)return;G.done=true;const won=!!T.over.win,B=T.boss;let h='<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ล้มบอสได้!':'แพ้บอส')+'</div><div class="muted">'+esc(T.over.reason||'')+'</div>';
+ if(G.done)return;G.done=true;const won=!!T.over.win,B=T.boss;gameEnd(won,B.kind==='w'?'wboss':'boss');let h='<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ล้มบอสได้!':'แพ้บอส')+'</div><div class="muted">'+esc(T.over.reason||'')+'</div>';
  if(B.kind==='b'){
   if(won){const got=await bossGrant('normal');h+=bossRewardH('normal',got);}else h+='<div class="muted">แพ้บอสไม่ได้รางวัล</div>';
  }else{
   const bm=T.p.map(P=>P.mons[0]).find(m=>m&&m.boss);let dmg=won?B.start:Math.max(0,B.start-(bm?Math.max(0,bm.hp):B.start));dmg=Math.min(dmg,WB_MAX);
   h+='<div>ทีมทำดาเมจใส่บอสโลกรอบนี้ <b class="win">'+fmt(dmg)+'</b></div>';
   if(dmg>0){try{
-   if(G.H)await fbDb.ref('wboss/'+B.pid+'/tot').transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
-   await fbDb.ref('wboss/'+B.pid+'/dm/'+App.id).transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+   await wbSubmit(B.pid,dmg,!!G.H);
    h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว'+(won?' · ถ้าบอสโลกตายไปแล้วกดรับรางวัลได้ที่หน้าบอส':'')+'</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ (ต้องวางกฎ Firebase ใหม่)</div>';}}
   loadWb();
  }
@@ -2313,7 +2376,7 @@ async function bossRoomOver(T){
  if(App.view==='game')renderGame();openModal(h);
 }
 function otFinish(o){
- if(G.done)return;G.done=true;const a=App.acc,won=!!o.win;let reward=won?500:250;if(o.noReward)reward=0;
+ if(G.done)return;G.done=true;const a=App.acc,won=!!o.win;let reward=won?500:250;if(o.noReward)reward=0;else gameEnd(won,'pvp');
  if(!o.noReward){if(won)a.wins++;else a.losses++;}
  const gems=(won&&!o.noReward)?GEM_TEAM:0;a.gems=(a.gems||0)+gems;reward=tBonus(reward);a.money+=reward;persist();renderTop();if(App.view==='game')renderGame();
  openModal('<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ทีมคุณชนะ!':'ทีมคุณแพ้')+'</div><div class="muted">'+esc(o.reason||'')+'</div>'+(reward?'<div>ได้รับเงิน <b class="win">+'+fmt(reward)+'</b></div>':'')+gemLine(gems)+'<button class="btn pri" data-act="leavegame">กลับเมนู</button></div>');
@@ -2576,6 +2639,7 @@ const ACTIONS={
  startai(){startAI();},
  bossopen(){closeModal();if(App.view!=='boss')go('boss');loadWb();},
  startboss(k){startBoss(k);},
+ qclaim(id){const q=qEnsure(),x=QPOOL.find(y=>y.id===id);if(!x||q.c[id]||(q.p[id]||0)<x.n)return;q.c[id]=1;const a=App.acc;a.money+=x.m;a.gems=(a.gems||0)+x.g;persist();renderTop();toast('รับรางวัลภารกิจแล้ว +'+fmt(x.m)+(x.g?' · 💎'+x.g:''));render();},
  bossroom(k){go('room');roomHost(undefined,k);},
  async wbclaim(){const w=App.wb;if(!w||!w.ok||w.tot<WB_MAX||!(w.dm>0)||w.cl)return;
   let ok=false;try{const r=await fbDb.ref('wboss/'+w.pid+'/cl/'+App.id).transaction(c=>c?undefined:true);ok=!!(r&&r.committed);}catch(e){toast('รับไม่สำเร็จ ลองใหม่');return;}
