@@ -545,6 +545,7 @@ function ok(){return {ok:true};}function bad(m){return {ok:false,err:m};}
 function newGame(players,opts){
  opts=opts||{};const S={turn:0,cur:opts.first||0,over:null,log:[],uid:1,p:[],k:opts.mult||1};const K=S.k;
  players.forEach((pl,i)=>S.p.push({name:pl.name,hp:(MAXHP-(pl.pas==='rich'?2:0))*K,energy:((opts.startEnergy&&opts.startEnergy[i])||3)*K,deck:shuffle(pl.deck.slice()),pas:(pl.pas&&PASSIVES[pl.pas])?pl.pas:null,atkb:(pl.atkb>0&&pl.atkb<=0.5)?pl.atkb:0,hand:[],disc:[],mons:[null,null,null],terr:null,passives:[],turnNo:0,eBonus:(opts.eBonus&&opts.eBonus[i])||0}));
+ if(opts.boss){const bh=opts.boss.hp,bm=opts.boss.max||bh,B=S.p[1];S.boss={bt:0,lt:0,start:bh,max:bm};B.deck=[];B.hand=[];B.energy=0;const bc=CARDS[opts.boss.id||'a12'];B.mons[0]={cid:bc.id,uid:S.uid++,atk:bc.atk,hp:bh,maxhp:bm,def:0,eq:[],on:0,att:false,haste:false,boss:1,gm:'sword',gb:0,gk:0};}
  for(let i=0;i<2;i++){const n=(opts.startHand&&opts.startHand[i])||4;for(let k=0;k<n;k++)drawCard(S,i);}
  beginTurn(S);return S;
 }
@@ -599,11 +600,11 @@ function beginTurn(S){
 function endTurn(S){const oq=S.p[1-S.cur];oq.mons.forEach(m=>{if(m&&m.tn>0){m.tn--;if(!m.tn){m.tdef=0;}}});if(oq&&oq.imm>0)oq.imm--;S.p[S.cur].mons.forEach(m=>{if(m&&m.dis>0)m.dis--;if(m&&m.nab>0)m.nab--;if(m&&m.abk>0)m.abk--;});S.p.forEach(Q=>Q.mons.forEach(m=>{if(m&&m.imt>0)m.imt--;}));if(S.p[S.cur].terrDis>0)S.p[S.cur].terrDis--;syncAura(S);S.cur=1-S.cur;beginTurn(S);}
 function checkWin(S){
  if(S.over)return;
- const lost=S.p.map(P=>P.hp<=0||P.deck.length===0);
+ const lost=S.p.map((P,i)=>(S.boss&&i===1)?!(P.mons[0]&&P.mons[0].boss&&P.mons[0].hp>0):(P.hp<=0||P.deck.length===0));
  if(!lost[0]&&!lost[1])return;
  const loser=(lost[0]&&lost[1])?S.cur:(lost[0]?0:1);
  const P=S.p[loser];
- S.over={winner:1-loser,reason:P.hp<=0?'หัวใจหมด':'กองการ์ดหมด'};
+ S.over={winner:1-loser,reason:(S.boss&&loser===1)?'ทำลายบอสได้':(P.hp<=0?'หัวใจหมด':'กองการ์ดหมด')};
  log(S,S.p[1-loser].name+' ชนะ ('+S.over.reason+')');
 }
 function rebirth(S,P,i,m){const rb=CARDS[m.cid].rebirth;if(!rb||nA(m)||P.mons[i])return;const k=P.disc.map(id=>CARDS[id].name).lastIndexOf(rb);if(k<0)return;const id=P.disc.splice(k,1)[0],c=CARDS[id];P.mons[i]={cid:id,uid:S.uid++,atk:pm(P,c.atk,'a'),hp:pm(P,c.hp,'h'),maxhp:pm(P,c.hp,'h'),def:pm(P,c.def,'d'),eq:[],on:P.turnNo,att:false,haste:!!c.haste};log(S,CARDS[m.cid].name+' ถูกทำลาย! '+c.name+' ขึ้นสนามแทนที่');}
@@ -634,13 +635,13 @@ function applyFx1(S,pi,f,tg){
   case 'halve':{const hm=op.mons[tg];if(hm){const lo=Math.floor(hm.atk/2),sm0=me.mons[S.selfSlot];hm.atk-=lo;if(sm0&&CARDS[sm0.cid].fx&&CARDS[sm0.cid].fx.list&&CARDS[sm0.cid].fx.list.some(x=>x.k==='halve')){hm.hvBy=sm0.uid;hm.hvA=(hm.hvA||0)+lo;}log(S,CARDS[hm.cid].name+' ของ '+op.name+' ถูกลด ATK 50%');}break;}
   case 'energy':me.energy=Math.min(ME,me.energy+f.n);break;
   case 'pair':{const sm=me.mons[S.selfSlot];if(sm&&me.mons.some((m,i)=>m&&i!==S.selfSlot&&m.cid===sm.cid)){sm.atk+=f.atk;sm.hp+=f.hp;sm.maxhp+=f.hp;sm.def+=f.def;log(S,CARDS[sm.cid].name+' ได้รับพลังเสริม ATK +'+f.atk+' HP +'+f.hp+' เกราะ +'+f.def);}break;}
-  case 'wipe':{op.mons.forEach(m=>{if(m)m.hp=0;});if(op.terr&&!(CARDS[op.terr].fx.indest&&!op.terrDis)){op.disc.push(op.terr);op.terr=null;syncAura(S);}log(S,'การ์ดฝั่งของ '+op.name+' ทั้งหมดถูกทำลาย');break;}
+  case 'wipe':{op.mons.forEach(m=>{if(m&&!m.boss)m.hp=0;});if(op.terr&&!(CARDS[op.terr].fx.indest&&!op.terrDis)){op.disc.push(op.terr);op.terr=null;syncAura(S);}log(S,'การ์ดฝั่งของ '+op.name+' ทั้งหมดถูกทำลาย');break;}
   case 'dmgAll':op.mons.forEach(m=>{if(m)hurtC(S,1-pi,m,f.n);});break;
   case 'dmgM':if(op.mons[tg])hurtC(S,1-pi,op.mons[tg],f.n);break;
   case 'disAll':{op.mons.forEach(m=>{if(m)m.nab=Math.max(m.nab||0,f.t);});if(op.terr)op.terrDis=Math.max(op.terrDis||0,f.t);log(S,'ความสามารถของการ์ดทั้งหมดของ '+op.name+' ถูกปิด '+f.t+' เทิร์น (มอนยังโจมตีธรรมดาได้)');break;}
   case 'rndDis':{const cs=[];op.mons.forEach((m,i)=>{if(m)cs.push(i);});if(op.terr)cs.push(3);if(cs.length)applyFx(S,pi,{k:'disable'},cs[Math.floor(Math.random()*cs.length)]);break;}
   case 'disable':{if(tg===3&&op.terr){op.terrDis=1;log(S,'อาณาเขต '+CARDS[op.terr].name+' ของ '+op.name+' ถูกปิดการทำงาน 1 เทิร์น');}else if(op.mons[tg]){op.mons[tg].dis=1;log(S,CARDS[op.mons[tg].cid].name+' ของ '+op.name+' ถูกปิดการทำงาน 1 เทิร์น');}break;}
-  case 'destroy':{if(tg===3&&op.terr&&CARDS[op.terr].fx.indest&&!op.terrDis){log(S,'อาณาเขต '+CARDS[op.terr].name+' ของ '+op.name+' ไม่สามารถถูกทำลายได้');}else if(tg===3&&op.terr){log(S,'อาณาเขต '+CARDS[op.terr].name+' ของ '+op.name+' ถูกทำลาย');op.disc.push(op.terr);op.terr=null;op.terrT=0;op.terrDis=0;}else if(op.mons[tg]&&SPF&&CARDS[op.mons[tg].cid].noSpell&&!nA(op.mons[tg])){log(S,CARDS[op.mons[tg].cid].name+' ของ '+op.name+' ไม่สามารถถูกทำลายจากการ์ดเวทมนตร์ได้');}else if(op.mons[tg]){const dm=op.mons[tg];log(S,CARDS[dm.cid].name+' ของ '+op.name+' ถูกทำลาย');op.disc.push(dm.cid,...dm.eq);op.mons[tg]=null;rebirth(S,op,tg,dm);}break;}
+  case 'destroy':{if(tg===3&&op.terr&&CARDS[op.terr].fx.indest&&!op.terrDis){log(S,'อาณาเขต '+CARDS[op.terr].name+' ของ '+op.name+' ไม่สามารถถูกทำลายได้');}else if(tg===3&&op.terr){log(S,'อาณาเขต '+CARDS[op.terr].name+' ของ '+op.name+' ถูกทำลาย');op.disc.push(op.terr);op.terr=null;op.terrT=0;op.terrDis=0;}else if(op.mons[tg]&&op.mons[tg].boss){log(S,'บอสไม่สามารถถูกทำลายด้วยเอฟเฟกต์ได้');}else if(op.mons[tg]&&SPF&&CARDS[op.mons[tg].cid].noSpell&&!nA(op.mons[tg])){log(S,CARDS[op.mons[tg].cid].name+' ของ '+op.name+' ไม่สามารถถูกทำลายจากการ์ดเวทมนตร์ได้');}else if(op.mons[tg]){const dm=op.mons[tg];log(S,CARDS[dm.cid].name+' ของ '+op.name+' ถูกทำลาย');op.disc.push(dm.cid,...dm.eq);op.mons[tg]=null;rebirth(S,op,tg,dm);}break;}
   case 'healAllM':me.mons.forEach(m=>{if(m)m.hp=Math.min(m.maxhp,m.hp+f.n);});log(S,'ฟื้นฟูเลือดมอนฝ่ายเราทุกตัว '+f.n);break;
   case 'weakAll':op.mons.forEach(m=>{if(m)m.atk=Math.max(0,m.atk-f.n);});break;
   case 'bbDark':{const self=me.mons[S.selfSlot];let n=0;
@@ -683,7 +684,7 @@ function agOf(S,side,x){const P=S.p[side];for(const m of P.mons)if(m&&m!==x&&m.h
 
 const GEMODES=['sword','bow','fight'],GEMN={sword:'โหมดดาบ',bow:'โหมดธนู',fight:'โหมดนักสู้'};
 function gemMod(m,mode,s){if(mode==='bow'){if(s>0){m.atk+=2000;const d=Math.min(550,m.def);m.def-=d;m.gdd=d;}else{m.atk=Math.max(0,m.atk-2000);m.def+=(m.gdd||0);m.gdd=0;}}else if(mode==='fight'){if(s>0){const a=Math.min(500,m.atk);m.atk-=a;m.gad=a;}else{m.atk+=(m.gad||0);m.gad=0;}}}
-function gemDr(m){return m&&m.gm?(m.gm==='fight'?0.6:0.4):0;}
+function gemDr(m){return m&&m.gm&&!m.boss?(m.gm==='fight'?0.6:0.4):0;}
 function gemEnter(S,pi,slot,mode){const P=S.p[pi],m=P.mons[slot];if(!m)return;m.gm=mode;m.gb=5;log(S,CARDS[m.cid].name+' ของ '+P.name+' เข้า'+GEMN[mode]+' (ลดดาเมจ '+Math.round(gemDr(m)*100)+'%, กันโจมตี/เวท/สกิล 5 ครั้ง)');
  gemMod(m,mode,1);if(mode==='bow'){log(S,CARDS[m.cid].name+' ATK +2000 DEF -550');}
  if(mode==='sword'){S.p[1-pi].mons.slice().forEach(x=>{if(x){const r=hurtC(S,1-pi,x,1200);log(S,CARDS[m.cid].name+' ฟันศัตรูทุกใบ '+CARDS[x.cid].name+' '+r+' (ไม่สนเกราะ)');}});cleanup(S);checkWin(S);}
@@ -720,7 +721,7 @@ function doHit(S,pi,from,to,flat){
  log(S,CARDS[m.cid].name+' โจมตี '+CARDS[d.cid].name+' '+dmg);if(_bk){d.abk=2;log(S,CARDS[m.cid].name+' ยิงโดนจุดอ่อน! ดาเมจ x1.5 และ '+CARDS[d.cid].name+' เกราะแตก (ลดเกราะ 50% 2 เทิร์น)');}isgGain(S,pi,m);const died=d.hp<=0,refl=(pk(d,'reflect')&&!nA(d))?Math.floor(dmg*pk(d,'reflect')):0;cleanup(S);checkWin(S);
  if(died&&CARDS[m.cid].gemk){m.gk=(m.gk||0)+1;const GP=S.p[pi];GP.gk=GP.gk||{};GP.gk[m.cid]=(GP.gk[m.cid]||0)+1;S.smk=(S.smk||[]).concat([{n:(S.smn=(S.smn||0)+1),p:1-pi,s:_ds}]).slice(-6);}
  if(refl>0&&!S.over&&S.p[pi].mons[from]===m&&m.hp>0){m.hp-=refl;log(S,CARDS[d.cid].name+' สะท้อนดาเมจกลับ '+refl+' ใส่ '+CARDS[m.cid].name);cleanup(S);checkWin(S);}
- if(died&&pk(d,'deathHit')&&S.p[pi].mons[from]===m&&m.hp>0){m.hp=0;log(S,CARDS[d.cid].name+' ลากผู้โจมตีไปด้วย! '+CARDS[m.cid].name+' ถูกทำลาย');cleanup(S);checkWin(S);}
+ if(died&&pk(d,'deathHit')&&S.p[pi].mons[from]===m&&m.hp>0&&!m.boss){m.hp=0;log(S,CARDS[d.cid].name+' ลากผู้โจมตีไปด้วย! '+CARDS[m.cid].name+' ถูกทำลาย');cleanup(S);checkWin(S);}
  if(d.hp<=0&&CARDS[m.cid].isg&&!nA(m)&&m.hp>0&&S.p[pi].mons[from]===m)learnP(S,m,d);
  if(flat==null&&pk(m,'bleed')&&!nA(m)&&!S.over&&op.mons[to]===d&&d.hp>0&&S.p[pi].mons[from]===m&&m.hp>0){const bl=pk(m,'bleed');d.bleed={n:bl.n,flat:bl.flat,pct:bl.pct,by:m.uid};log(S,CARDS[d.cid].name+' ติดเลือดไหลระดับพิเศษ ('+bl.flat+' + '+Math.round(bl.pct*100)+'% ของพลังชีวิตสูงสุด) นาน '+bl.n+' เทิร์น');}
  if(eqf(m,'spk')&&!S.over&&op.mons[to]===d&&d.hp>0&&m.hp>0){d.lg=d.lg||{};const o0=d.lg[m.uid]||0;if(o0<3){d.lg[m.uid]=o0+1;log(S,CARDS[d.cid].name+' ถูกหอกลองกินุสลดเกราะ 10% (ซ้อน '+lgN(S,d)+'/3)');}}
@@ -806,7 +807,11 @@ function aiParry(S,q,level){
  if(dmg>=D.hp)return true;
  return dmg>=({normal:1500,hard:800,nightmare:500}[level]||1500);
 }
-function act(S,pi,a){let _gs=null;if(/^(ab\d|play|xatk)$/.test(a.t))_gs=gemSnap(S,pi);else if(a.t==='resp')_gs=gemSnap(S,1-pi);const r=act1(S,pi,a);if(_gs)gemRestore(S,_gs);if(r.ok&&/^ab[34567]$/.test(a.t))isgGain(S,pi,S.p[pi].mons[a.from]||null);syncAura(S);flushX(S);return r;}
+function bossSnap(S){const m=S.boss&&S.p[1].mons[0];return (m&&m.boss)?{m,s:JSON.stringify(m)}:null;}
+const BOSSKEEP={hp:1,att:1,an:1,dbl:1,re2:1,re2n:1,haste:1,on:1,gk:1,uid:1,gm:1,cid:1};
+function bossRestore(S,sn){if(!sn)return;const m=sn.m;if(S.p[1].mons[0]!==m)return;const o=JSON.parse(sn.s);for(const k of Object.keys(m))if(!BOSSKEEP[k])delete m[k];for(const k of Object.keys(o))if(!BOSSKEEP[k])m[k]=o[k];if(m.hp>m.maxhp)m.hp=m.maxhp;}
+function bossTurn(S){const B=S.boss,P=S.p[1],m=P.mons[0];B.bt++;P.energy=0;if(!m||!m.boss||m.hp<=0)return;if(B.bt>1&&(B.bt-1)%5===0){const nx=GEMODES[(GEMODES.indexOf(m.gm)+1)%GEMODES.length];gemMod(m,m.gm,-1);m.gm=nx;gemMod(m,nx,1);S.cin={n:(S.cnn=(S.cnn||0)+1),cid:m.cid,p:1,mode:nx};log(S,'บอส '+CARDS[m.cid].name+' เปลี่ยนเป็น'+GEMN[nx]+' (ครบ 5 เทิร์น)');}}
+function act(S,pi,a){const _bs=bossSnap(S);let _gs=null;if(/^(ab\d|play|xatk)$/.test(a.t))_gs=gemSnap(S,pi);else if(a.t==='resp')_gs=gemSnap(S,1-pi);const r=act1(S,pi,a);if(_gs)gemRestore(S,_gs);if(_bs)bossRestore(S,_bs);if(S.boss&&!S.over&&S.cur===1&&S.boss.lt!==S.turn){S.boss.lt=S.turn;bossTurn(S);}if(r.ok&&/^ab[34567]$/.test(a.t))isgGain(S,pi,S.p[pi].mons[a.from]||null);syncAura(S);flushX(S);return r;}
 function act1(S,pi,a){
  if(a.t==='sur'){if(S.over)return bad('จบเกมแล้ว');S.over={winner:1-pi,reason:'ยอมแพ้'};log(S,S.p[pi].name+' ยอมแพ้');return ok();}
  if(S.over)return bad('จบเกมแล้ว');
@@ -927,8 +932,8 @@ if(me.energy<ab.cost)return bad('พลังงานไม่พอ');
 }
 function view(S,pi){
  const mp=(P,i)=>({name:P.name,hp:P.hp,energy:P.energy,deckN:P.deck.length,handN:P.hand.length,disc:P.disc.slice(),terr:P.terr,terrT:P.terrT||0,terrDis:P.terrDis?1:0,passives:P.passives.slice(),pas:P.pas||null,ego:P.egoAtk?1:0,gk:P.gk||{},imm:P.imm>0?1:0,
-  mons:P.mons.map((m,k)=>m?{cid:m.cid,atk:effAtk(S,i,k),hp:m.hp,maxhp:m.maxhp,def:effDef(S,i,k),eq:m.eq.length,eqid:m.eq[0]||null,can:canAtk(S,i,k),can2:canAb2(S,i,k),can6:canAb6(S,i,k),tn:m.tn||0,can3:canAb3(S,i,k),can4:canAb4(S,i,k),can5:canAb5(S,i,k),can7:canAb7(S,i,k),can8:canAb8(S,i,k)?1:0,stk:m.stk||0,lp:m.lp?Object.keys(m.lp).filter(q=>LPN[q]):[],bleed:m.bleed?m.bleed.n:0,abk:m.abk||0,psn:m.psn?m.psn.n:0,hf:m.hf?m.hf.n:0,sp:lgN(S,m),burn:m.burn?m.burn.n:0,rep:(m.repT===P.turnNo||!(CARDS[m.cid].abil&&CARDS[m.cid].abil.repeat&&CARDS[m.cid].abil.repeat.each))?(m.rep||0):0,aoeN:m.aoeT===P.turnNo?(m.aoeN||0):0,dis:m.dis?1:0,nab:m.nab?1:0,gm:m.gm||null,gb:m.gb||0,gk:m.gk||0}:null)});
- return {k:S.k||1,turn:S.turn,cur:S.cur,me:pi,over:S.over,p:[mp(S.p[0],0),mp(S.p[1],1)],hand:S.p[pi].hand.slice(),hc:S.p[pi].hand.map(id=>costOf(S,pi,CARDS[id])),dk:S.p[pi].deck.reduce((o,id)=>{o[id]=(o[id]||0)+1;return o;},{}),log:S.log.slice(-8),smk:S.smk||[],cin:S.cin||null,pend:pendView(S,pi)};
+  mons:P.mons.map((m,k)=>m?{cid:m.cid,atk:effAtk(S,i,k),hp:m.hp,maxhp:m.maxhp,def:effDef(S,i,k),eq:m.eq.length,eqid:m.eq[0]||null,can:canAtk(S,i,k),can2:canAb2(S,i,k),can6:canAb6(S,i,k),tn:m.tn||0,can3:canAb3(S,i,k),can4:canAb4(S,i,k),can5:canAb5(S,i,k),can7:canAb7(S,i,k),can8:canAb8(S,i,k)?1:0,stk:m.stk||0,lp:m.lp?Object.keys(m.lp).filter(q=>LPN[q]):[],bleed:m.bleed?m.bleed.n:0,abk:m.abk||0,psn:m.psn?m.psn.n:0,hf:m.hf?m.hf.n:0,sp:lgN(S,m),burn:m.burn?m.burn.n:0,rep:(m.repT===P.turnNo||!(CARDS[m.cid].abil&&CARDS[m.cid].abil.repeat&&CARDS[m.cid].abil.repeat.each))?(m.rep||0):0,aoeN:m.aoeT===P.turnNo?(m.aoeN||0):0,dis:m.dis?1:0,nab:m.nab?1:0,gm:m.gm||null,gb:m.gb||0,gk:m.gk||0,boss:m.boss?1:0}:null)});
+ return {k:S.k||1,turn:S.turn,cur:S.cur,me:pi,over:S.over,p:[mp(S.p[0],0),mp(S.p[1],1)],hand:S.p[pi].hand.slice(),hc:S.p[pi].hand.map(id=>costOf(S,pi,CARDS[id])),dk:S.p[pi].deck.reduce((o,id)=>{o[id]=(o[id]||0)+1;return o;},{}),log:S.log.slice(-8),smk:S.smk||[],cin:S.cin||null,boss:S.boss?{bt:S.boss.bt,start:S.boss.start,max:S.boss.max}:null,pend:pendView(S,pi)};
 }
 // ---------- AI ----------
 function val(S,pi){
@@ -1173,7 +1178,7 @@ function signOutHook(){try{stopGifts();fbAuth&&fbAuth.signOut();}catch(e){}}
 const App={acc:null,id:null,src:'local',view:'auth',tab:'login',ed:null,filter:'all',tfilter:'all',tagf:'all'};
 let G=null;
 // ---------- รหัสโค้ด (ตัวอย่าง ผู้ใช้ส่งโค้ดจริงมาแทนได้) ----------
-const CODES={'ร้านค้า':{money:250000},'DIAMOND':{gems:50},'9FVF6BY3':{money:500000},'4CEJ2JU2':{money:500000},'LCSDJC3W':{money:500000},'P39PC4C2':{money:500000},'47APH62F':{money:500000},'EN6VBKFT':{money:500000},'9VMG9GNS':{money:500000},'A865JT3G':{money:500000},'VGWKVJ47':{gems:1000},'6VWV4XH7':{gems:1000},'AXG342UC':{gems:1000},'H4A7C6CR':{rndShiny:1}};
+const CODES={'ร้านค้า':{money:250000},'DIAMOND':{gems:50},'9FVF6BY3':{money:500000},'4CEJ2JU2':{money:500000},'LCSDJC3W':{money:500000},'P39PC4C2':{money:500000},'47APH62F':{money:500000},'EN6VBKFT':{money:500000},'9VMG9GNS':{money:500000},'A865JT3G':{money:500000},'VGWKVJ47':{gems:1000},'6VWV4XH7':{gems:1000},'AXG342UC':{gems:1000},'H4A7C6CR':{rndShiny:1},'MONEY1M':{money:1000000},'GEM1000':{gems:1000}};
 // ---------- crypto ----------
 function randHex(n){const a=new Uint8Array(n);(crypto&&crypto.getRandomValues)?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256);return Array.from(a).map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function sha(s){
@@ -1492,7 +1497,7 @@ const VIEWS={
   '<div class="play"><button class="big" data-act="go" data-a="event" style="grid-column:1/-1;border-color:var(--brass)"><h3>✦ โหมดอีเว้นท์ ×2</h3><p>เล่นกับ AI ระดับยาก ทุกอย่างเพิ่ม 2 เท่า ชนะรับ 5,000</p></button><button class="big" data-act="go" data-a="team" style="grid-column:1/-1"><h3>เล่น 2v2</h3><p>คุณ + AI เพื่อนร่วมทีม สู้ AI 2 ตัว ระดับสุ่ม เห็นการ์ดเพื่อนได้</p></button><button class="big" data-act="go" data-a="ai"><h3>เล่นกับ AI</h3><p>ง่าย ปกติ ยาก ฝันร้าย ฝันเปียก ชนะรับเงินสูงสุด 10,000</p></button>'+
   '<button class="big" data-act="go" data-a="room"><h3>เล่นกับเพื่อน</h3><p>สร้างห้องหรือใส่รหัสห้อง ชนะ 500 แพ้ยังได้ 250</p></button></div>'+
   (dc?'<p class="err">เด็คที่ใช้อยู่ยังเล่นไม่ได้: '+esc(dc)+'</p>':'')+
-  '<div class="rows"><button class="mrow" data-act="go" data-a="gacha"><b>กาชา</b><span>สุ่มการ์ดด้วยเงิน</span></button>'+
+  '<div class="rows"><button class="mrow" data-act="bossopen"><b>👹 โหมดบอส</b><span>ท้าบอส Gem ST-7 · บอสโลก</span></button><button class="mrow" data-act="go" data-a="gacha"><b>กาชา</b><span>สุ่มการ์ดด้วยเงิน</span></button>'+
   '<button class="mrow" data-act="go" data-a="decks"><b>จัดเด็ค</b><span>'+(d?esc(d.name)+' · '+dTotal(d.cards)+' ใบ':'สร้างเด็ค')+'</span></button>'+
   '<button class="mrow" data-act="recsopen"><b>เด็คแนะนำ</b><span>เด็คที่ผู้เล่นแชร์</span></button><button class="mrow" data-act="go" data-a="index"><b>ดัชนีการ์ด</b><span>'+Object.keys(a.cards).filter(k=>a.cards[k]>0&&CARDS[k]).length+' / '+Object.values(CARDS).filter(c=>!hidden(c,a)).length+' ใบ</span></button>'+
   ''+(App.src==='db'?'<button class="mrow" data-act="watchopen"><b>ดูการแข่ง 👁</b><span>ดูแมตช์ออนไลน์แบบสด</span></button>':'')+'<button class="mrow" data-act="shopopen"><b>ร้านค้า 💎</b><span>'+(myPas()?'พาสซีพ: '+PASSIVES[myPas()].name:'ซื้อพาสซีพด้วยเพชร')+'</span></button><button class="mrow" data-act="go" data-a="code"><b>ใส่โค้ด</b><span>รับไอเทม</span></button>'+(App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mrow" data-act="tradeopen"><b>เทรดกับเพื่อน</b><span>แลกการ์ด เงิน เพชร</span></button>':'')+
@@ -1611,6 +1616,22 @@ const VIEWS={
   return '<section class="sec" style="max-width:520px"><h2>โหมดอีเว้นท์ ×2</h2><p class="sub">เล่นกับ AI ระดับยาก · ชนะรับเงิน '+fmt(EVENT_REWARD)+'</p>'+
   '<div class="panel stack"><b>ทุกอย่างเพิ่มเป็น 2 เท่า (ทั้งสองฝั่ง)</b><ul class="muted" style="margin:0;padding-left:18px;font-size:14px;line-height:1.7"><li>หัวใจผู้เล่น 12 ดวง (ถูกโจมตีเสีย 1 ดวงเหมือนเดิม)</li><li>พลังงานเริ่มต้น 6 · ได้รับพลังงานต่อเทิร์นเป็น 2 เท่า · เก็บพลังงานได้สูงสุด 20</li><li>ความสามารถการ์ดเป็น 2 เท่า: ดาเมจเวทย์ ฟื้นหัวใจ พลังงานที่ได้ จั่วการ์ด ลดพลังโจมตี บัฟ อาณาเขต พลังเผ่า</li><li>ค่าพลังงานของการ์ดและพลังของมอนสเตอร์ไม่เปลี่ยน</li></ul></div>'+
   '<div class="stack" style="margin-top:12px">'+(dc?'<div class="err">'+esc(dc)+'</div><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button>':'<button class="btn pri" data-act="startevent">เริ่มอีเว้นท์</button>')+'</div></section>';
+ },
+ boss(){
+  const d=activeDeck(),dc=deckCheck(d.cards,App.acc.cards),w=App.wb||{},a=App.acc;
+  const dead=w.ok&&w.tot>=WB_MAX,left=Math.max(0,WB_MAX-(w.tot||0)),pc=Math.max(0,left/WB_MAX*100);
+  const att=wbAtt();
+  const fight=dc?'<div class="err">'+esc(dc)+'</div><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button>':'';
+  return '<section class="sec" style="max-width:520px"><h2>👹 โหมดบอส</h2><p class="sub">เด็คที่ใช้: '+esc(d.name)+' ('+dTotal(d.cards)+' ใบ) · ศัตรูมีการ์ดบอสใบเดียว ทำลายมันให้ได้</p>'+
+  '<div class="stack">'+
+  '<div class="panel stack"><b>👹 บอส Gem ST-7 (ธรรมดา)</b><div class="muted" style="font-size:14px;line-height:1.7">HP '+fmt(NB_HP)+' · DEF 0 · ภูมิคุ้มกันทุกสถานะ · เปลี่ยนโหมดทุก 5 เทิร์นของบอส<br>รางวัล: เงิน '+fmt(BOSS_RW.normal.money)+' · เพชร '+BOSS_RW.normal.gems+' · 5% Gem ST-7 · 0.1% Gem ST-7 Shiny</div>'+(dc?'':'<button class="btn pri" data-act="startboss" data-a="normal">ท้าบอส</button>')+'</div>'+
+  '<div class="panel stack"><b>🌍 บอสโลก (ทุกคนช่วยกันตี)</b>'+
+  (w.load?'<div class="muted">กำลังโหลด…</div>':(!w.ok?'<div class="err">โหลดบอสโลกไม่สำเร็จ'+(w.err?' ('+esc(w.err)+')':'')+' — ต้องวางกฎ Firebase ใหม่</div><button class="btn sm" data-act="bossopen">ลองใหม่</button>':
+  '<div class="hp"><i style="width:'+pc+'%"></i><span>'+fmt(left)+' / '+fmt(WB_MAX)+'</span></div>'+
+  '<div class="muted" style="font-size:14px;line-height:1.7">รีเซ็ตใน '+bossLeft(wbLeft())+' (ทุก 2 วัน)<br>ดาเมจรวมของคุณรอบนี้: <b>'+fmt(w.dm||0)+'</b> · สิทธิ์วันนี้เหลือ '+att+'/'+WB_ATT+' ครั้ง<br>รางวัลเมื่อบอสตาย (ทุกคนที่ทำดาเมจ): เงิน '+fmt(BOSS_RW.world.money)+' · เพชร '+BOSS_RW.world.gems+' · 10% Gem ST-7 · 1% Gem ST-7 Shiny</div>'+
+  (dead?(w.dm>0?(w.cl?'<div class="muted">รับรางวัลรอบนี้แล้ว</div>':'<button class="btn pri" data-act="wbclaim">🎁 รับรางวัลบอสโลก</button>'):'<div class="muted">บอสตายแล้ว แต่คุณไม่ได้ทำดาเมจ</div>'):
+   (dc?'':(att>0?'<button class="btn pri" data-act="startboss" data-a="world">ตีบอสโลก</button>':'<div class="muted">วันนี้ใช้สิทธิ์ครบแล้ว</div>')))))+'</div>'+
+  fight+'</div></section>';
  },
  ai(){
   const d=activeDeck(),dc=deckCheck(d.cards,App.acc.cards);const lv=App.level||'normal';
@@ -1834,6 +1855,54 @@ async function pull(b,n){
 }
 // ---------- เกม ----------
 function newG(mode,extra){return Object.assign({mode,me:0,S:null,V:null,sel:null,focus:null,done:false,sur:false,tok:Math.random(),cleanup:null},extra);}
+
+const BOSS_EPOCH=Date.UTC(2026,11,12,17,0,0),BOSS_PERIOD=172800000,WB_MAX=250000,WB_ATT=3,NB_HP=75000;
+const BOSS_RW={normal:{money:50000,gems:500,s01:.05,a12:.001},world:{money:200000,gems:2000,s01:.10,a12:.01}};
+function wbPid(){return 'p'+Math.floor((Date.now()-BOSS_EPOCH)/BOSS_PERIOD);}
+function wbLeft(){return BOSS_EPOCH+(Math.floor((Date.now()-BOSS_EPOCH)/BOSS_PERIOD)+1)*BOSS_PERIOD-Date.now();}
+function wbAtt(){const a=App.acc,d=dayKey();return (a.wbd&&a.wbd.d===d)?Math.max(0,WB_ATT-(a.wbd.n||0)):WB_ATT;}
+function bossLeft(t){const s=Math.max(0,Math.floor(t/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=24?Math.floor(h/24)+' วัน '+(h%24)+' ชม.':h+' ชม. '+m+' นาที';}
+async function loadWb(){const pid=wbPid();App.wb={pid,tot:0,dm:0,cl:false,ok:false,load:true};
+ try{const s=await fbDb.ref('wboss/'+pid).once('value'),v=s.val()||{};const u=App.id;
+  App.wb={pid,tot:Math.min(WB_MAX,Math.max(0,+v.tot||0)),dm:Math.max(0,+((v.dm||{})[u])||0),cl:!!((v.cl||{})[u]),ok:true,load:false};}
+ catch(e){App.wb={pid,tot:0,dm:0,cl:false,ok:false,load:false,err:(e&&e.code)||'error'};}
+ if(App.view==='boss')render();}
+async function bossGrant(kind){const rw=BOSS_RW[kind],a=App.acc,got=[];
+ a.money+=rw.money;a.gems=(a.gems||0)+rw.gems;
+ for(const id of ['s01','a12']){if(Math.random()<rw[id]){let n=null;try{n=isSer(id)?await serialNext(id):null;}catch(e){n=null;}
+  if(isSer(id)&&n==null){continue;}a.cards[id]=(a.cards[id]||0)+1;if(isSer(id))addSn(a,id,n);got.push(CARDS[id].name+(n?' #'+n:''));}}
+ persist();renderTop();return got;}
+function bossRewardH(kind,got){const rw=BOSS_RW[kind];return '<div>ได้รับเงิน <b class="win">+'+fmt(rw.money)+'</b></div>'+gemLine(rw.gems)+(got.length?'<div class="win" style="font-size:18px">🎉 ได้การ์ด: '+got.map(esc).join(', ')+'</div>':'<div class="muted" style="font-size:13px">ไม่ได้การ์ดสุ่มรอบนี้</div>');}
+function startBoss(kind){
+ const d=activeDeck();let hp=NB_HP,max=NB_HP,pid=null;
+ if(kind==='world'){
+  const w=App.wb;if(!w||!w.ok){toast('ยังโหลดบอสโลกไม่ได้');return;}
+  if(w.tot>=WB_MAX){toast('บอสโลกตายแล้ว');return;}
+  if(wbAtt()<=0){toast('วันนี้ใช้ครบ '+WB_ATT+' ครั้งแล้ว');return;}
+  hp=WB_MAX-w.tot;max=WB_MAX;pid=w.pid;const a=App.acc,dk=dayKey();a.wbd=(a.wbd&&a.wbd.d===dk)?a.wbd:{d:dk,n:0};a.wbd.n++;persist();}
+ const S=newGame([{name:App.acc.name,deck:deckList(d.cards),pas:myPas(),atkb:(tFx()||{}).a||0},{name:'บอส Gem ST-7',deck:[]}],{first:0,boss:{hp,max,id:'a12'}});
+ G=newG('ai',{S,level:'boss',boss:kind,pid});G.V=view(S,0);App.view='game';render();
+ if(S.cur!==0)setTimeout(aiLoop,900);
+}
+async function bossOver(won){
+ const V=G.V,kind=G.boss;let h='<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ล้มบอสได้!':'แพ้บอส')+'</div><div class="muted">'+esc(V.over.reason)+'</div>';
+ if(kind==='normal'){
+  if(won){const got=await bossGrant('normal');h+=bossRewardH('normal',got);}else h+='<div class="muted">แพ้บอสไม่ได้รางวัล</div>';
+  h+='<div class="muted" style="font-size:13px">โหมดนี้ไม่นับสถิติชนะ/แพ้</div>';
+ }else{
+  let dmg=0;const b=(V.p[1].mons||[]).find(m=>m&&m.boss);const start=(V.boss&&V.boss.start)||0;
+  dmg=won?start:Math.max(0,start-(b?Math.max(0,b.hp):start));dmg=Math.min(dmg,WB_MAX);
+  h+='<div>ทำดาเมจใส่บอสโลกรอบนี้ <b class="win">'+fmt(dmg)+'</b></div>';
+  if(dmg>0){try{const pid=G.pid;
+   await fbDb.ref('wboss/'+pid+'/tot').transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+   await fbDb.ref('wboss/'+pid+'/dm/'+App.id).transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
+   h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ (ต้องวางกฎ Firebase ใหม่)</div>';}}
+  else h+='<div class="muted">ไม่ได้ทำดาเมจเลย</div>';
+  loadWb();
+ }
+ h+='<button class="btn pri" data-act="bossopen">กลับหน้าบอส</button></div>';
+ openModal(h);
+}
 function startAI(ev){
  const lv=ev?'hard':(App.level||'normal'),d=activeDeck(),first=Math.random()<.5?0:1;
  const nm=AI_OPTS[lv]||{};
@@ -1967,6 +2036,7 @@ function teamPanelH(){
 }
 function checkOver(){
  const V=G.V;if(!V.over||G.done)return;G.done=true;
+ if(G.boss){bossOver(V.over.winner===G.me);return;}
  const won=V.over.winner===G.me,a=App.acc;let reward=0;
  try{const gk=(V.p[V.me]&&V.p[V.me].gk)||{};if(G.mode==='host'||G.mode==='guest'||(G.mode==='ai'&&G.level==='xtreme')){Object.keys(gk).forEach(id=>{if(gk[id]>0){a.kc=a.kc||{};a.kc[id]=(a.kc[id]||0)+gk[id];}});}}catch(e){}
  const nc=(G.mode==='ai'&&(G.event||['easy','normal','hard'].indexOf(G.level)>=0))||(G.S&&G.S.k>1);
@@ -1977,7 +2047,10 @@ function checkOver(){
  openModal('<div class="over stack" style="text-align:center"><div class="big-t '+(won?'win':'lose')+'">'+(won?'ชนะ!':'แพ้')+'</div><div class="muted">'+esc(V.over.reason)+'</div>'+(reward?'<div>ได้รับเงิน <b class="win">+'+fmt(reward)+'</b></div>':'<div class="muted">แพ้ AI ไม่ได้เงิน</div>')+gemLine(gems)+(nc?'<div class="muted" style="font-size:13px">โหมดนี้ไม่นับสถิติชนะ/แพ้</div>':'')+'<button class="btn pri" data-act="leavegame">กลับเมนู</button></div>');
 }
 function pips(n,mx){let s='';for(let i=0;i<(mx||MAXE);i++)s+='<i class="'+(i<n?'on':'')+'"></i>';return '<span class="pips">'+s+'<b style="margin-left:6px;font:500 14px var(--ff-d)">'+n+'</b></span>';}
-function statusH(P,mine,V,tg){const pb=P.pas?' <span class="chip" style="font-size:11px;padding:1px 6px">'+esc(PASSIVES[P.pas]?PASSIVES[P.pas].name:'')+(P.imm?' · อมตะ':'')+(P.ego?' · ATK+25%':'')+'</span>':'';
+function statusH(P,mine,V,tg){
+ if(V.boss&&!mine){const b=(P.mons||[]).find(m=>m&&m.boss),hp=b?Math.max(0,b.hp):0,mx=b?b.maxhp:1,bt=V.boss.bt||0,nx=bt<1?5:5-((bt-1)%5);
+  return '<div class="stat"><span class="nm">👹 '+nameH(P.name)+(V.cur===1-V.me&&!V.over?' <span class="muted" style="font-size:12px">· กำลังเล่น</span>':'')+'</span></div><div class="hp"><i style="width:'+Math.max(0,hp/mx*100)+'%"></i><span>HP '+fmt(hp)+' / '+fmt(mx)+'</span></div><div class="piles"><span>เทิร์นของบอส '+bt+'</span><span>เปลี่ยนโหมดในอีก '+nx+' เทิร์นบอส</span></div>';}
+ const pb=P.pas?' <span class="chip" style="font-size:11px;padding:1px 6px">'+esc(PASSIVES[P.pas]?PASSIVES[P.pas].name:'')+(P.imm?' · อมตะ':'')+(P.ego?' · ATK+25%':'')+'</span>':'';
  const MH=mhp(P)*(V.k||1),pc=Math.max(0,P.hp/MH*100),hrt='♥'.repeat(P.hp)+'<span style="opacity:.3">'+'♥'.repeat(Math.max(0,MH-P.hp))+'</span>';
  return '<div class="stat"><span class="nm">'+nameH(P.name)+pb+(V.cur===(mine?V.me:1-V.me)&&!V.over?' <span class="muted" style="font-size:12px">· กำลังเล่น</span>':'')+'</span>'+pips(P.energy,(MAXE+(P.pas==='rich'?2:0))*(V.k||1))+
  '<div class="hp"><i style="width:'+pc+'%"></i><span>'+hrt+' '+P.hp+' / '+MH+'</span></div></div>'+
@@ -1999,7 +2072,7 @@ function rowH(P,who,t,V){
   if(!m){h+='<button class="slot empty'+(t[who][i]?' tgt':'')+'" data-act="slot" data-a="'+who+'" data-b="'+i+'" aria-label="ช่องว่าง">ว่าง</button>';return;}
   const sel=own&&G.sel&&G.sel.k==='mon'&&G.sel.i===i;
   const _ga=(CARDS[m.cid].gemk&&m.gm&&afxOn())?' ga ga-'+m.gm:'';
-  h+='<button class="slot'+_ga+(m.can&&own?' ready':'')+(sel?' sel':'')+(t[who][i]?' tgt':'')+'" data-act="slot" data-a="'+who+'" data-b="'+i+'">'+cardH(m.cid,{sn:snOf(P.name,m.cid),st:{atk:m.atk,hp:m.hp,maxhp:m.maxhp,def:m.def},sp:m.sp,eq:m.eq,kcv:(CARDS[m.cid].gemk?(((own&&App.acc&&App.acc.kc&&App.acc.kc[m.cid])||0)+(m.gk||0)):null),badge:m.dis?'ปิด':(m.nab?'ปิดสกิล':(m.burn?'🔥'+m.burn:'')+(m.bleed?'🩸'+m.bleed:'')+(m.psn?'☠'+m.psn:'')+(m.hf?'🕯'+m.hf:'')+(m.abk?'💥'+m.abk:'')+(m.stk?'🥩'+m.stk:'')+(m.lp&&m.lp.length?'📖'+m.lp.length:'')+(m.gm?{sword:'⚔',bow:'🏹',fight:'👊'}[m.gm]+'🛡'+m.gb:''))})+(_ga?'<span class="gpt">'+[0,1,2,3,4,5,6].map(i=>'<i style="left:'+(8+i*13)+'%;--dx:'+((i%2?1:-1)*(6+i*3))+'px;animation-delay:'+(i*0.33).toFixed(2)+'s"></i>').join('')+'</span>':'')+'</button>';
+  h+='<button class="slot'+_ga+(m.can&&own?' ready':'')+(sel?' sel':'')+(t[who][i]?' tgt':'')+'" data-act="slot" data-a="'+who+'" data-b="'+i+'">'+cardH(m.cid,{sn:snOf(P.name,m.cid),st:{atk:m.atk,hp:m.hp,maxhp:m.maxhp,def:m.def},sp:m.sp,eq:m.eq,kcv:(m.boss?300:CARDS[m.cid].gemk?(((own&&App.acc&&App.acc.kc&&App.acc.kc[m.cid])||0)+(m.gk||0)):null),badge:m.dis?'ปิด':(m.nab?'ปิดสกิล':(m.burn?'🔥'+m.burn:'')+(m.bleed?'🩸'+m.bleed:'')+(m.psn?'☠'+m.psn:'')+(m.hf?'🕯'+m.hf:'')+(m.abk?'💥'+m.abk:'')+(m.stk?'🥩'+m.stk:'')+(m.lp&&m.lp.length?'📖'+m.lp.length:'')+(m.gm?{sword:'⚔',bow:'🏹',fight:'👊'}[m.gm]+'🛡'+m.gb:''))})+(_ga?'<span class="gpt">'+[0,1,2,3,4,5,6].map(i=>'<i style="left:'+(8+i*13)+'%;--dx:'+((i%2?1:-1)*(6+i*3))+'px;animation-delay:'+(i*0.33).toFixed(2)+'s"></i>').join('')+'</span>':'')+'</button>';
  });
  h+=P.terr?'<button class="slot'+(t.opT&&who==='op'?' tgt':'')+'" data-act="terr" data-a="'+who+'">'+cardH(P.terr,{sn:snOf(P.name,P.terr),badge:P.terrDis?'ปิด':(P.terrT?'เหลือ '+P.terrT:'')})+'</button>':'<div class="slot empty">อาณาเขต</div>';
  return h+'</div>';
@@ -2396,6 +2469,14 @@ const ACTIONS={
  pull(a,b){pull(a,+b);},
  level(a){App.level=a;render();},
  startai(){startAI();},
+ bossopen(){if(App.view!=='boss')go('boss');loadWb();},
+ startboss(k){startBoss(k);},
+ async wbclaim(){const w=App.wb;if(!w||!w.ok||w.tot<WB_MAX||!(w.dm>0)||w.cl)return;
+  let ok=false;try{const r=await fbDb.ref('wboss/'+w.pid+'/cl/'+App.id).transaction(c=>c?undefined:true);ok=!!(r&&r.committed);}catch(e){toast('รับไม่สำเร็จ ลองใหม่');return;}
+  if(!ok){w.cl=true;render();return;}
+  w.cl=true;const got=await bossGrant('world');render();
+  openModal('<div class="over stack" style="text-align:center"><div class="big-t win">รับรางวัลบอสโลก</div>'+bossRewardH('world',got)+'<button class="btn pri" data-act="bossopen">ตกลง</button></div>');},
+
  startevent(){startAI(true);},
  startteam(){startTeam();},
  foe(a){const s=+a;if(G&&G.mode==='tv'&&!G.done&&G.T.alive[s]&&!(G.S&&G.S.pend)){G.foe=s;G.sel=null;G.focus=null;otApply({T:G.T,pend:null});return;}if(!G||G.mode!=='team'||G.done||!G.T.alive[s]||(G.D&&G.D.hum===1))return;const T=G.T;G.foe=s;G.sel=null;G.focus=null;const mine=T.cur===0&&!T.over;G.S=tDuel(0,s,mine?0:1);G.D=mine?{a:0,f:s,hum:0}:null;G.me=0;G.V=view(G.S,0);renderGame();},
