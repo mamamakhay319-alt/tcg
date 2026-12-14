@@ -1561,6 +1561,9 @@ const VIEWS={
    '<button class="mt" data-act="go" data-a="titles"><i>🎖️</i><b>ฉายา</b><small>'+(titleOf(a)?esc(titleOf(a).name):'ดูวิธีได้รับ')+'</small></button>'+
    (App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mt" data-act="tradeopen"><i>🔁</i><b>เทรด</b><small>กับเพื่อน</small></button>':'')+
    (App.src==='db'?'<button class="mt" data-act="watchopen"><i>👁</i><b>ดูการแข่ง</b><small>แมตช์สด</small></button>':'')+
+   '<button class="mt" data-act="shardsopen"><i>🧩</i><b>เศษการ์ด</b><small>แยกการ์ดซ้ำ</small></button>'+
+   '<button class="mt" data-act="endlessopen"><i>♾️</i><b>ไม่จำกัด</b><small>ผ่านด่านให้ไกลสุด</small></button>'+
+   '<button class="mt" data-act="practiceopen"><i>🎯</i><b>ฝึกซ้อม</b><small>สู้เด็คผู้เล่นอื่น</small></button>'+
    '<button class="mt" data-act="go" data-a="cstats"><i>📊</i><b>สถิติการ์ด</b><small>การ์ดที่ใช้บ่อย</small></button>'+
    '<button class="mt" data-act="go" data-a="account"><i>👤</i><b>บัญชี</b><small>ตั้งค่า</small></button></div></section>';
  },
@@ -1658,6 +1661,37 @@ const VIEWS={
   '<div class="tabs nw" style="margin-top:14px">'+['all',...rarList(a)].map(r=>'<button class="tab" data-act="filter" data-a="'+r+'" aria-pressed="'+(App.filter===r)+'">'+(r==='all'?'ทั้งหมด':RARN[r])+'</button>').join('')+'</div>'+
   tagTabs()+
   '<div class="grid">'+own.map(k=>'<div class="tile"><button class="tile" data-act="card" data-a="'+k+'" aria-label="'+esc(CARDS[k].name)+'">'+cardH(k)+'</button><div class="ctl"><button data-act="dsub" data-a="'+k+'" aria-label="ลด">−</button><span>'+(E.cards[k]||0)+' / '+a.cards[k]+'</span><button data-act="dadd" data-a="'+k+'" aria-label="เพิ่ม">+</button></div></div>').join('')+'</div></section>';
+ },
+ shards(){
+  const a=App.acc,s=shOf(a);
+  const ids=Object.keys(a.cards).filter(id=>shYield(id)&&shSurplus(id)>0).sort((x,y)=>{const p=i=>CARDS[i].rar==='shiny'?9:RAR.indexOf(CARDS[i].rar);return p(y)-p(x)||CARDS[x].name.localeCompare(CARDS[y].name);});
+  let tot=0;ids.forEach(id=>{if(CARDS[id].rar!=='shiny')tot+=shYield(id).v*shSurplus(id);});
+  let h='<section class="sec" style="max-width:560px"><h2>🧩 เศษการ์ด</h2><p class="sub">แยกการ์ดซ้ำเป็นเศษ แล้วนำไปแลกของ · แยกได้เฉพาะใบที่เกินจากที่ใช้ในเด็ค (เก็บไว้อย่างน้อย 1 ใบเสมอ)</p>'+
+   '<div class="panel" style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><div>🧩 เศษการ์ด <b>'+fmt(s.n)+'</b></div><div>✨ เศษไชนี่ <b>'+fmt(s.s)+'</b></div></div>'+
+   '<div class="muted" style="font-size:13px;margin-bottom:12px">พื้นฐาน 1 · หายาก 2 · อีปิค 3 · รีเจ้น 4 · เรนเจอร์ 5 เศษ · ไชนี่ปกติ 1 เศษไชนี่ (ไม่รวมงานอาร์ต ซีเคร็ท และการ์ด Limited)</div>'+
+   '<div class="panel" style="margin-bottom:14px"><b>🛒 ร้านแลกเศษ</b><div class="muted" style="font-size:13px">ยังไม่เปิด — เร็วๆ นี้</div></div>';
+  if(!ids.length)return h+'<div class="panel">ยังไม่มีการ์ดซ้ำที่แยกได้</div></section>';
+  if(tot)h+='<button class="btn pri" data-act="shall" style="width:100%;margin-bottom:12px">แยกส่วนเกินทั้งหมด (ไม่รวมไชนี่) → +'+tot+' เศษ</button>';
+  return h+ids.map(id=>{const c=CARDS[id],y=shYield(id),u=shSurplus(id);return '<div class="panel" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><div style="flex:1;min-width:130px"><b>'+esc(c.name)+(c.rar==='shiny'?' ✨':'')+'</b><div class="muted" style="font-size:12px">'+RARN[c.rar]+' · มี '+a.cards[id]+' · ส่วนเกิน '+u+' · ใบละ '+y.v+(y.k==='s'?' เศษไชนี่':' เศษ')+'</div></div><button class="btn sm" data-act="shdis" data-a="'+id+'|1">แยก 1</button>'+(u>1?'<button class="btn sm" data-act="shdis" data-a="'+id+'|'+u+'">แยก '+u+'</button>':'')+'</div>';}).join('')+'</section>';
+ },
+ endless(){
+  const a=App.acc,es=App.es,d=activeDeck(),dc=deckCheck(d.cards,a.cards);
+  let h='<section class="sec" style="max-width:560px"><h2>♾️ โหมดไม่จำกัด</h2><p class="sub">สู้ AI ต่อเนื่องทีละด่าน ด่านยิ่งสูง AI ยิ่งเก่ง หัวใจไม่รีเซ็ต (ฟื้น 2 หัวใจหลังผ่านด่าน) แพ้ครั้งเดียวจบรอบ · ได้เงินทุกด่านที่ผ่านทันที</p><div class="panel stack" style="margin-bottom:12px"><div>🏆 ด่านสูงสุดของคุณ: <b>'+(a.eb|0)+'</b></div>'+
+   '<div class="muted" style="font-size:13px">ด่าน 1-2 ง่าย · 3-4 ปกติ · 5-7 ยาก · 8-10 ฝันร้าย · 11+ ฝันเปียก · เงินด่านละ 500×เลขด่าน · 💎 ทุก 5 ด่าน</div></div>';
+  if(dc)return h+'<div class="err" style="margin-bottom:10px">'+esc(dc)+'</div><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button></section>';
+  if(es)h+='<button class="btn pri" data-act="esnext" style="width:100%;margin-bottom:8px">▶ เล่นต่อด่าน '+es.st+' (หัวใจ '+es.hp+')</button>';
+  return h+'<button class="btn'+(es?'':' pri')+'" data-act="esstart" style="width:100%">'+(es?'เริ่มรอบใหม่ที่ด่าน 1':'▶ เริ่มที่ด่าน 1')+'</button></section>';
+ },
+ practice(){
+  const d=activeDeck(),dc=deckCheck(d.cards,App.acc.cards),lv=App.pl||'xtreme';
+  let h='<section class="sec" style="max-width:560px"><h2>🎯 ฝึกซ้อม</h2><p class="sub">สู้กับ AI ที่เล่นด้วยเด็คแนะนำของผู้เล่นคนอื่น ใช้ลองว่าเด็คของคุณรับมือเด็คยอดนิยมได้ไหม · ไม่มีรางวัล ไม่นับสถิติชนะ/แพ้ และ AI ไม่มีโบนัสพิเศษ</p>';
+  if(!hasDB())return h+'<div class="panel">ฟีเจอร์นี้ใช้ได้เฉพาะเวอร์ชันออนไลน์</div></section>';
+  h+='<div class="sechd">ความฉลาดของ AI</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+Object.keys(PL_LV).map(k=>'<button class="btn'+(lv===k?' pri':'')+'" data-act="plvl" data-a="'+k+'">'+PL_LV[k]+'</button>').join('')+'</div>';
+  if(dc)h+='<div class="err" style="margin-bottom:10px">'+esc(dc)+'</div><button class="btn" data-act="go" data-a="decks">ไปจัดเด็ค</button>';
+  const R=App.recs;if(R==null)return h+'<p class="muted">กำลังโหลดเด็คแนะนำ…</p></section>';
+  if(App.recErr)h+='<p class="err">'+esc(App.recErr)+'</p>';
+  if(!R.length)return h+'<div class="panel">ยังไม่มีเด็คแนะนำให้ฝึกด้วย ให้ผู้เล่นกด "เผยแพร่" ที่หน้าจัดเด็คก่อน</div></section>';
+  return h+'<div class="sechd">เลือกเด็คที่จะท้า</div>'+R.slice().sort((x,y)=>y.lk.length-x.lk.length||y.ts-x.ts).map(r=>'<div class="panel stack" style="margin-bottom:10px"><div><b style="font-size:17px">'+esc(r.t)+'</b><div class="muted" style="font-size:13px">โดย '+esc(r.n)+' · '+dTotal(r.c)+' ใบ · ♥ '+r.lk.length+'</div></div>'+(r.d?'<div style="font-size:14px;white-space:pre-line">'+esc(r.d)+'</div>':'')+(dc?'':'<button class="btn pri" data-act="pstart" data-a="'+r.id+'">⚔️ ท้าเด็คนี้</button>')+'</div>').join('')+'</section>';
  },
  recs(){
   let h='<section class="sec" style="max-width:560px"><h2>เด็คแนะนำ</h2><p class="sub">เด็คที่ผู้เล่นแชร์ไว้ กดคัดลอกเพื่อเพิ่มเป็นเด็คของคุณ ต้องมีการ์ดครบทุกใบ (ไชนี่ที่ไม่มีจะใช้ใบปกติแทน)</p>';
@@ -2009,6 +2043,34 @@ function wbTopH(w){
  let h='<b style="font-size:14px">🏆 อันดับดาเมจรอบนี้ ('+w.np+' คน)</b><div class="lbx">'+w.top.map(row).join('');
  if(w.me&&w.me.rank>w.top.length)h+='<div class="muted" style="text-align:center">⋯</div>'+row(w.me,w.me.rank-1).replace(/<span>[^<]*<\/span>/,'<span>'+w.me.rank+'.</span>');
  return h+'</div>';}
+// ---------- เศษการ์ด ----------
+function shOf(a){const s=a.sh=a.sh&&typeof a.sh==='object'?a.sh:{};s.n=Math.max(0,s.n|0);s.s=Math.max(0,s.s|0);return s;}
+function shYield(id){const c=CARDS[id];if(!c||c.gemk||c.nosn&&c.rar==='shiny')return null;if(c.pack&&GACHA[c.pack]&&GACHA[c.pack].lim)return null;
+ if(c.rar==='shiny')return {k:'s',v:1};const i=RAR.indexOf(c.rar);return i>=0?{k:'n',v:i+1}:null;}
+function shSurplus(id){const a=App.acc,own=a.cards[id]||0;let u=1;(a.decks||[]).forEach(d=>{u=Math.max(u,(d.cards&&d.cards[id])|0);});return Math.max(0,own-u);}
+function shDismantle(id,n){const a=App.acc,y=shYield(id);if(!y)return 0;n=Math.min(n|0,shSurplus(id));if(n<=0)return 0;
+ const L=(a.sn&&a.sn[id])||null;if(L){let un=(a.cards[id]||0)-L.length;for(let i=0;i<n;i++){if(un>0)un--;else if(L.length){let mi=0;L.forEach((x,j)=>{if(x>L[mi])mi=j;});L.splice(mi,1);}}}
+ a.cards[id]-=n;if(a.cards[id]<=0)delete a.cards[id];if(a.sn&&a.sn[id]&&!a.cards[id])delete a.sn[id];
+ shOf(a)[y.k]+=y.v*n;persist();return y.v*n;}
+function esLv(st){return st<=2?'easy':st<=4?'normal':st<=7?'hard':st<=10?'nightmare':'xtreme';}
+function esRew(st){return {m:500*st,g:st%5===0?2+Math.floor(st/10):0};}
+function startEndless(st,hp){
+ const d=activeDeck();if(deckCheck(d.cards,App.acc.cards)){toast('เด็คของคุณยังเล่นไม่ได้ ไปจัดเด็คก่อน');return;}
+ const lv=esLv(st),first=Math.random()<.5?0:1,nm=AI_OPTS[lv]||{};
+ const S=newGame([{name:App.acc.name,deck:deckList(d.cards),pas:myPas(),atkb:(tFx()||{}).a||0},{name:'AI ด่าน '+st+' · '+AI_NAME[lv],deck:randomAiDeck(lv)}],Object.assign({first},nm));
+ if(hp)S.p[0].hp=Math.max(1,Math.min(hp,S.p[0].hp));
+ G=newG('ai',{S,level:lv,endless:st});G.V=view(S,0);App.view='game';render();
+ if(S.cur!==0)setTimeout(aiLoop,900);
+}
+const PL_LV={hard:'ยาก',nightmare:'ฝันร้าย',xtreme:'ฝันเปียก · คิดลึกที่สุด'};
+function startPractice(id){
+ const r=recFind(id),d=activeDeck();if(!r){toast('ไม่พบเด็คนี้');return;}
+ if(deckCheck(d.cards,App.acc.cards)){toast('เด็คของคุณยังเล่นไม่ได้ ไปจัดเด็คก่อน');return;}
+ const lv=App.pl||'xtreme',first=Math.random()<.5?0:1;
+ const S=newGame([{name:App.acc.name,deck:deckList(d.cards),pas:myPas(),atkb:(tFx()||{}).a||0},{name:'AI · '+(r.t||'เด็คแนะนำ').slice(0,18),deck:deckList(r.c)}],{first});
+ G=newG('ai',{S,level:lv,practice:id});G.V=view(S,0);App.view='game';render();
+ if(S.cur!==0)setTimeout(aiLoop,900);
+}
 function startAI(ev){
  const lv=ev?'hard':(App.level||'normal'),d=activeDeck(),first=Math.random()<.5?0:1;
  const nm=AI_OPTS[lv]||{};
@@ -2144,6 +2206,12 @@ function teamPanelH(){
 function checkOver(){
  const V=G.V;if(!V.over||G.done)return;G.done=true;
  if(G.boss){bossOver(V.over.winner===G.me);return;}
+ if(G.endless){const w=V.over.winner===G.me,st=G.endless,a=App.acc;gameEnd(w,'endless');let body;
+  if(w){const r=esRew(st);a.money+=r.m;a.gems=(a.gems||0)+r.g;if(st>(a.eb|0))a.eb=st;persist();renderTop();const mh=mhp(G.S.p[0]),hp=Math.min(mh,Math.max(1,G.S.p[0].hp)+2);App.es={st:st+1,hp};
+   body='<div class="big-t win">ผ่านด่าน '+st+'!</div><div>ได้เงิน <b class="win">+'+fmt(r.m)+'</b>'+(r.g?' · 💎 +'+r.g:'')+'</div><div class="muted">หัวใจเหลือ '+G.S.p[0].hp+' → ฟื้น 2 เป็น '+hp+'/'+mh+'</div><button class="btn pri" data-act="esnext">ไปด่าน '+(st+1)+' (AI '+AI_NAME[esLv(st+1)]+')</button><button class="btn" data-act="endlessopen">จบรอบ</button>';}
+  else{App.es=null;body='<div class="big-t lose">จบรอบที่ด่าน '+st+'</div><div class="muted">ผ่านไปแล้ว '+(st-1)+' ด่าน · สถิติสูงสุด '+(a.eb|0)+'</div><button class="btn pri" data-act="endlessopen">กลับหน้าโหมดไม่จำกัด</button>';}
+  openModal('<div class="over stack" style="text-align:center">'+body+'</div>');return;}
+ if(G.practice){const w=V.over.winner===G.me;gameEnd(w,'practice');openModal('<div class="over stack" style="text-align:center"><div class="big-t '+(w?'win':'lose')+'">'+(w?'ชนะเด็คนี้ได้!':'แพ้ในการฝึก')+'</div><div class="muted">'+esc(V.over.reason||'')+'</div><div class="muted" style="font-size:13px">โหมดฝึกซ้อมไม่ได้รางวัลและไม่นับสถิติชนะ/แพ้</div><button class="btn pri" data-act="practiceopen">กลับหน้าฝึกซ้อม</button></div>');return;}
  const won=V.over.winner===G.me,a=App.acc;let reward=0;gameEnd(won,G.mode==='ai'?'ai':'pvp');
  try{const gk=(V.p[V.me]&&V.p[V.me].gk)||{};if(G.mode==='host'||G.mode==='guest'||(G.mode==='ai'&&G.level==='xtreme')){Object.keys(gk).forEach(id=>{if(gk[id]>0){a.kc=a.kc||{};a.kc[id]=(a.kc[id]||0)+gk[id];}});}}catch(e){}
  const nc=(G.mode==='ai'&&(G.event||['easy','normal','hard'].indexOf(G.level)>=0))||(G.S&&G.S.k>1);
@@ -2338,7 +2406,7 @@ function otAct(H,s,a,foeRot){
  const L=otL(s);let f=L[+foeRot];if(!(f>=0&&T.alive[f]&&f%2!==s%2))f=otBestFoe(T,s);
  if(f==null){otEnd(H);return;}
  const S=otDuel(T,s,f);
- const r=act(S,0,{t:String(a.t),k:String(a.k),i:+a.i,hi:+a.hi,slot:+a.slot,tg:a.tg&&typeof a.tg==='object'?a.tg:+a.tg,y:a.y===true,from:+a.from,to:a.to==='p'?'p':+a.to,dc:Array.isArray(a.dc)?a.dc.map(Number):undefined,pk:a.pk&&typeof a.pk==='object'?{src:String(a.pk.src),id:String(a.pk.id)}:undefined});
+ const r=act(S,0,{t:String(a.t),k:String(a.k),i:+a.i,hi:+a.hi,slot:+a.slot,tg:a.tg&&typeof a.tg==='object'?a.tg:+a.tg,y:a.y===true,mode:typeof a.mode==='string'?a.mode:undefined,from:+a.from,to:a.to==='p'?'p':+a.to,dc:Array.isArray(a.dc)?a.dc.map(Number):undefined,pk:a.pk&&typeof a.pk==='object'?{src:String(a.pk.src),id:String(a.pk.id)}:undefined});
  if(!r.ok){otErr(H,s,r.err);return;}
  otAfter(H,s,f,S);
 }
@@ -2583,7 +2651,7 @@ async function roomHost(codeArg,kind){
   off.push(room.on('act',m=>{
    if(!G||G.mode!=='host'||m.peer!==G.guestPeer||!m.data||!m.data.a)return;
    const a=m.data.a;if(typeof a!=='object')return;
-   const r=act(G.S,1,{t:String(a.t),k:String(a.k),i:+a.i,hi:+a.hi,slot:+a.slot,tg:+a.tg,y:a.y===true,from:+a.from,to:a.to==='p'?'p':+a.to});
+   const r=act(G.S,1,{t:String(a.t),k:String(a.k),i:+a.i,hi:+a.hi,slot:+a.slot,tg:+a.tg,y:a.y===true,mode:typeof a.mode==='string'?a.mode:undefined,from:+a.from,to:a.to==='p'?'p':+a.to});
    if(!r.ok){room.emit('view',{to:1,err:r.err,v:view(G.S,1)}).catch(()=>{});return;}
    afterAct();
   }));
@@ -2675,6 +2743,18 @@ const ACTIONS={
    setMsg('d-msg','เผยแพร่เด็ค "'+t+'" แล้ว (ใช้เด็คที่บันทึกไว้ล่าสุด) ดูได้ที่หน้าเด็คแนะนำ',true);App.recs=null;}
   catch(er){setMsg('d-msg','เผยแพร่ไม่สำเร็จ ('+((er&&er.code)||'ตรวจอินเทอร์เน็ต')+') ถ้าเพิ่งอัปเดต ต้องเพิ่มกฎ Firebase ของเด็คแนะนำก่อน');}},
  recsopen(){go('recs');loadRecs();},
+ shardsopen(){go('shards');},
+ shdis(v){const [id,n]=String(v).split('|');const y=shYield(id);if(!y)return;const k=Math.min(+n||0,shSurplus(id));if(k<=0)return;
+  if(CARDS[id].rar==='shiny'&&!confirm('แยกการ์ดไชนี่ '+k+' ใบ? เลขลำดับของใบที่แยกจะหายถาวร'))return;
+  const g=shDismantle(id,k);toast('แยก '+CARDS[id].name+' '+k+' ใบ ได้ '+g+(y.k==='s'?' เศษไชนี่':' เศษ'));render();renderTop();},
+ shall(){let tot=0;const L=Object.keys(App.acc.cards).filter(id=>shYield(id)&&CARDS[id].rar!=='shiny'&&shSurplus(id)>0);L.forEach(id=>{tot+=shYield(id).v*shSurplus(id);});if(!tot)return;
+  if(!confirm('แยกการ์ดส่วนเกินทั้งหมด (ไม่รวมไชนี่) ได้ '+tot+' เศษ?'))return;L.forEach(id=>shDismantle(id,shSurplus(id)));toast('ได้เศษการ์ด +'+tot);render();renderTop();},
+ endlessopen(){closeModal();go('endless');},
+ esstart(){App.es=null;startEndless(1,0);},
+ esnext(){closeModal();const e=App.es;if(e)startEndless(e.st,e.hp);},
+ practiceopen(){closeModal();go('practice');loadRecs();},
+ plvl(k){if(PL_LV[k]){App.pl=k;render();}},
+ pstart(id){startPractice(id);},
  recview(a){App.recOpen=App.recOpen||{};App.recOpen[a]=!App.recOpen[a];render();},
  reccopy(a){const r=recFind(a);if(!r)return;const x=deckAdd({name:r.t.slice(0,20),cards:r.c});setMsg('rm-'+a,x.msg,x.ok);if(x.ok)toast('เพิ่มเด็คแล้ว ดูที่หน้าจัดเด็ค');},
  async reclike(a){const r=recFind(a);if(!r)return;const me=App.id,p='decks/'+a+'/lk/'+me;
