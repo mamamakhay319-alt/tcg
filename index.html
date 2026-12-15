@@ -2845,13 +2845,25 @@ document.addEventListener('submit',async e=>{
   if(msg){er.textContent=msg;btn.disabled=false;return;}
  }
  if(f==='code'){
-  const raw=$('#c-in').value.trim().toUpperCase(),m=$('#c-msg'),c=CODES[raw],a=App.acc;
+  const raw=$('#c-in').value.trim().toUpperCase(),m=$('#c-msg'),a=App.acc;let c=CODES[raw],onl=null,pre=null;
+  if(!c&&hasDB()){const key=codeKey(raw);if(key){m.className='muted';m.textContent='กำลังตรวจโค้ด…';
+   try{const s=await fbDb.ref('codes/'+key).once('value'),v=s.val();
+    if(v&&typeof v==='object'){const now=Date.now(),mx=v.max|0,n=v.n|0;
+     if(v.exp&&now>v.exp){m.className='err';m.textContent='โค้ดนี้หมดเวลาแล้ว';return;}
+     if(mx&&n>=mx){m.className='err';m.textContent='โค้ดนี้ถูกใช้ครบจำนวนคนแล้ว';return;}
+     if(v.u&&v.u[App.id]||a.redeemed.includes(raw)){m.className='err';m.textContent='คุณใช้โค้ดนี้ไปแล้ว';return;}
+     try{pre=await codeRoll(v);}catch(e){m.className='err';m.textContent='ขอเลขการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง (ยังไม่ได้ใช้โค้ด)';return;}
+     try{await fbDb.ref('codes/'+key).update({n:n+1,['u/'+App.id]:true});}catch(e){m.className='err';m.textContent='ใช้โค้ดไม่สำเร็จ (อาจเต็มหรือหมดเวลาพอดี) ลองใหม่อีกครั้ง';return;}
+     c={money:v.money|0,gems:v.gems|0,cards:v.cards&&typeof v.cards==='object'?v.cards:null};onl=key;}
+   }catch(e){m.className='err';m.textContent='ตรวจโค้ดไม่ได้ (เน็ตหรือกฎ Firebase)';return;}}}
   if(!c){m.className='err';m.textContent='ไม่พบโค้ดนี้';return;}
   if(a.redeemed.includes(raw)){m.className='err';m.textContent='คุณใช้โค้ดนี้ไปแล้ว';return;}
   if(c.needTitle){const tt=TITLES.find(x=>x.id===c.needTitle);if(!tt||!titleOk(a,tt)){m.className='err';m.textContent='โค้ดนี้ใช้ได้เฉพาะผู้ที่มีฉายา '+(tt?tt.name:'')+' เท่านั้น';return;}}
-  const got=[];if(c.money){a.money+=c.money;got.push('เงิน '+fmt(c.money));}if(c.gems){a.gems=(a.gems||0)+c.gems;got.push('เพชร '+fmt(c.gems)+' 💎');}
-  if(c.cards)for(const k in c.cards){a.cards[k]=(a.cards[k]||0)+c.cards[k];if(isSer(k))for(let q=0;q<c.cards[k];q++)addSn(a,k,0);got.push(CARDS[k].name+' ×'+c.cards[k]);}
-  let rsh=null;if(c.rndShiny){const L=SEC_S.filter(x=>!(x.pack&&GACHA[x.pack]&&(GACHA[x.pack].lim||GACHA[x.pack].off)));if(L.length){const pk=L[Math.floor(Math.random()*L.length)];a.cards[pk.id]=(a.cards[pk.id]||0)+1;if(isSer(pk.id))addSn(a,pk.id,0);got.push(pk.name+' ไชนี่ ×1');rsh=pk.id;}}
+  if(!pre){try{pre=await codeRoll(c);}catch(e){m.className='err';m.textContent='ขอเลขการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง (ยังไม่ได้ใช้โค้ด)';return;}}
+  const got=[];if(c.cards)for(const k in c.cards){if(!CARDS[k]||!(c.cards[k]>0))delete c.cards[k];}
+  if(c.money){a.money+=c.money;got.push('เงิน '+fmt(c.money));}if(c.gems){a.gems=(a.gems||0)+c.gems;got.push('เพชร '+fmt(c.gems)+' 💎');}
+  if(c.cards)for(const k in c.cards){a.cards[k]=(a.cards[k]||0)+c.cards[k];if(isSer(k))for(let q=0;q<c.cards[k];q++)addSn(a,k,((pre.sn[k]||[])[q])|0);got.push(CARDS[k].name+' ×'+c.cards[k]);}
+  let rsh=null;if(c.rndShiny&&pre.rsh){{const pk=pre.rsh;a.cards[pk.id]=(a.cards[pk.id]||0)+1;if(isSer(pk.id))addSn(a,pk.id,pre.rn|0);got.push(pk.name+' ไชนี่ ×1');rsh=pk.id;}}
   a.redeemed.push(raw);persist();renderTop();m.className='okm';m.textContent='ได้รับ: '+got.join(', ');$('#c-in').value='';
   const sh=rsh||Object.keys(c.cards||{}).find(k=>fxHas(k));if(sh)hakiFx(Object.assign({card:sh},fxOf(sh)));
  }
@@ -2871,6 +2883,7 @@ VIEWS.admin=function(){
  const who='<label class="f">ผู้รับ<select id="ad-who"><option value="'+esc(App.id)+'">ตัวฉันเอง</option>'+P.filter(p=>p.uid!==App.id).map(p=>'<option value="'+esc(p.uid)+'">'+esc(p.name)+' (เงิน '+fmt(p.money)+' · 💎'+fmt(p.gems||0)+')</option>').join('')+'</select></label>';
  const cs=Object.values(CARDS).sort((a,b)=>(RO[a.rar]||0)-(RO[b.rar]||0)||a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+' · '+RARN[c.rar]+'</option>').join('');
  return '<section class="sec" style="max-width:440px"><h2>เครื่องมือแอดมิน</h2><p class="sub">ใช้ได้เฉพาะบัญชีของคุณ ของที่เสกให้ผู้เล่นคนอื่นจะเข้าบัญชีเขาตอนเขาเปิดเกม</p>'+
+  '<button class="btn pri" data-act="admcodesopen" style="margin-bottom:8px">🎟️ สร้าง/จัดการโค้ดรางวัล</button>'+
   '<button class="btn" data-act="adload">โหลดรายชื่อผู้เล่น ('+P.length+' คน)</button>'+
   '<form data-form="adm" class="stack panel" style="margin-top:12px">'+who+
   '<label class="f">จำนวนเงิน (ใส่ติดลบเพื่อหักเงิน)<input id="ad-money" type="number" inputmode="numeric" placeholder="เช่น 100000"></label><button class="btn pri" type="submit" data-kind="money">เสกเงิน</button>'+
@@ -2881,6 +2894,48 @@ VIEWS.admin=function(){
   '<div class="err" id="ad-msg" role="status"></div></form><div style="margin-top:12px"><button class="btn" data-act="account">กลับ</button></div></section>';
 };
 ACTIONS.adload=function(){loadPlayers();};
+async function codeRoll(c){const sn={};
+ if(c.cards)for(const k in c.cards){if(!CARDS[k]||!(c.cards[k]>0)||!isSer(k))continue;sn[k]=[];for(let q=0;q<c.cards[k];q++){const n=await serialNext(k);sn[k].push(Number.isInteger(n)&&n>0?n:0);}}
+ let rsh=null,rn=0;if(c.rndShiny){const L=SEC_S.filter(x=>!(x.pack&&GACHA[x.pack]&&(GACHA[x.pack].lim||GACHA[x.pack].off)));if(L.length){rsh=L[Math.floor(Math.random()*L.length)];if(isSer(rsh.id)){const n=await serialNext(rsh.id);rn=Number.isInteger(n)&&n>0?n:0;}}}
+ return {sn,rsh,rn};}
+function codeKey(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9\u0E00-\u0E7F_-]/g,'').slice(0,24);}
+async function loadCodes(){App.codes=null;render();try{const s=await fbDb.ref('codes').once('value'),v=s.val()||{};App.codes=Object.keys(v).map(k=>Object.assign({k},v[k])).sort((x,y)=>(y.cr|0)-(x.cr|0));App.codeErr='';}catch(e){App.codes=[];App.codeErr='โหลดรายการโค้ดไม่ได้ ต้องวางกฎ Firebase ใหม่ (rules.json)';}render();}
+ACTIONS.admcodesopen=function(){go('admcodes');loadCodes();};
+ACTIONS.codedel=async function(k){const m=$('#cd-msg');if(window._cdArm!==k){window._cdArm=k;setTimeout(()=>{if(window._cdArm===k)window._cdArm=null;},6000);if(m){m.className='err';m.textContent='กดลบอีกครั้งเพื่อยืนยัน';}return;}
+ window._cdArm=null;try{await fbDb.ref('codes/'+k).remove();loadCodes();}catch(e){if(m){m.className='err';m.textContent='ลบไม่สำเร็จ';}}};
+VIEWS.admcodes=function(){
+ if(!App.admin)return '<section class="sec"><h2>แอดมิน</h2><p class="sub">บัญชีนี้ไม่ใช่แอดมิน</p></section>';
+ const cs=['<option value="">ไม่แถมการ์ด</option>'].concat(Object.values(CARDS).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+' · '+RARN[c.rar]+'</option>')).join('');
+ const now=Date.now(),L=App.codes;
+ const list=L==null?'<p class="muted">กำลังโหลด…</p>':(App.codeErr?'<p class="err">'+esc(App.codeErr)+'</p>':'')+(L.length?L.map(c=>{const rw=[c.money?'เงิน '+fmt(c.money):'',c.gems?'💎'+fmt(c.gems):'',c.cards?Object.keys(c.cards).map(k=>(CARDS[k]?CARDS[k].name:k)+'×'+c.cards[k]).join(','):''].filter(Boolean).join(' · ');
+  const ex=c.exp?(now>c.exp?'<span class="err">หมดเวลาแล้ว</span>':'เหลือ '+(c.exp-now>=36e5?Math.floor((c.exp-now)/36e5)+' ชม.':Math.max(1,Math.ceil((c.exp-now)/6e4))+' นาที')):'ไม่หมดเวลา';
+  const full=c.max&&(c.n|0)>=c.max;
+  return '<div class="panel stack" style="margin-bottom:8px"><div><b>'+esc(c.k)+'</b> '+(full?'<span class="err">เต็มแล้ว</span>':'')+'</div><div style="font-size:13px">'+esc(rw||'—')+'</div><div class="muted" style="font-size:12px">ใช้แล้ว '+(c.n|0)+(c.max?' / '+c.max:' (ไม่จำกัดคน)')+' คน · '+ex+'</div><button class="btn sm danger" data-act="codedel" data-a="'+esc(c.k)+'">ลบโค้ด</button></div>';}).join(''):'<p class="muted">ยังไม่มีโค้ด</p>');
+ return '<section class="sec" style="max-width:480px"><h2>🎟️ โค้ดรางวัล</h2><p class="sub">สร้างโค้ดให้ผู้เล่นกรอกที่หน้าบัญชี ผู้เล่นแต่ละคนใช้ได้ครั้งเดียว</p>'+
+  '<form data-form="mkcode" class="stack panel"><label class="f">ชื่อโค้ด (A-Z 0-9 ไทย _ - ไม่เกิน 24 ตัว ไม่สนตัวพิมพ์)<input id="mc-name" maxlength="24" autocomplete="off" placeholder="เช่น NEWYEAR"></label>'+
+  '<label class="f">เงิน<input id="mc-money" type="number" inputmode="numeric" min="0" placeholder="0"></label><label class="f">เพชร 💎<input id="mc-gems" type="number" inputmode="numeric" min="0" placeholder="0"></label>'+
+  '<label class="f">แถมการ์ด<select id="mc-card">'+cs+'</select></label><label class="f">จำนวนใบ<input id="mc-qty" type="number" inputmode="numeric" min="1" max="20" value="1"></label>'+
+  '<label class="f">ใช้ได้กี่คน (0 = ไม่จำกัด)<input id="mc-max" type="number" inputmode="numeric" min="0" value="0"></label>'+
+  '<label class="f">หมดเวลาใน (0 = ไม่หมดเวลา)<div style="display:flex;gap:8px"><input id="mc-time" type="number" inputmode="decimal" min="0" value="0" style="flex:1"><select id="mc-unit"><option value="60000">นาที</option><option value="3600000" selected>ชั่วโมง</option><option value="86400000">วัน</option></select></div></label>'+
+  '<button class="btn pri" type="submit">สร้างโค้ด</button><div class="err" id="cd-msg" role="status"></div></form>'+
+  '<div class="sechd" style="margin-top:14px">โค้ดที่สร้างไว้</div>'+list+'<div style="margin-top:12px"><button class="btn" data-act="go" data-a="admin">กลับ</button></div></section>';
+};
+document.addEventListener('submit',async e=>{
+ if(!e.target.dataset||e.target.dataset.form!=='mkcode')return;e.preventDefault();
+ const m=$('#cd-msg');m.className='err';
+ try{const key=codeKey($('#mc-name').value),money=Math.trunc(Number($('#mc-money').value)||0),gems=Math.trunc(Number($('#mc-gems').value)||0),cid=$('#mc-card').value,qty=Math.trunc(Number($('#mc-qty').value)||1),
+   max=Math.trunc(Number($('#mc-max').value)||0),tm=Number($('#mc-time').value)||0,unit=Number($('#mc-unit').value)||3600000;
+  if(key.length<3){m.textContent='ชื่อโค้ดต้องมี 3 ตัวขึ้นไป (A-Z 0-9 ไทย _ -)';return;}
+  if(CODES[key]){m.textContent='ชื่อนี้ซ้ำกับโค้ดที่ฝังในเกม ใช้ชื่ออื่น';return;}
+  if(money<0||gems<0||money>1e9||gems>1e6){m.textContent='จำนวนเงิน/เพชรไม่ถูกต้อง (เงินไม่เกิน 1,000,000,000 เพชรไม่เกิน 1,000,000)';return;}
+  if(!money&&!gems&&!cid){m.textContent='ใส่รางวัลอย่างน้อย 1 อย่าง';return;}
+  if(cid&&!(qty>=1&&qty<=20)){m.textContent='จำนวนการ์ด 1–20';return;}
+  if(max<0||max>100000||tm<0){m.textContent='จำนวนคน/เวลาไม่ถูกต้อง';return;}
+  const ex=await fbDb.ref('codes/'+key).once('value');if(ex.exists()){m.textContent='มีโค้ดชื่อนี้อยู่แล้ว (ลบอันเก่าก่อน)';return;}
+  const v={n:0,max,exp:tm?Date.now()+Math.round(tm*unit):0,cr:Date.now()};if(money)v.money=money;if(gems)v.gems=gems;if(cid)v.cards={[cid]:qty};
+  await fbDb.ref('codes/'+key).set(v);m.className='okm';m.textContent='สร้างโค้ด '+key+' แล้ว';$('#mc-name').value='';loadCodes();
+ }catch(e2){m.textContent='ทำไม่สำเร็จ ('+((e2&&e2.code)||'ต้องวางกฎ Firebase ใหม่')+')';}
+});
 document.addEventListener('submit',async e=>{
  if(!e.target.dataset||e.target.dataset.form!=='adm')return;e.preventDefault();
  const m=$('#ad-msg'),kind=e.submitter&&e.submitter.dataset.kind,uid=$('#ad-who').value;m.className='err';
