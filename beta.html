@@ -1967,7 +1967,7 @@ function wbLeft(){return BOSS_EPOCH+(Math.floor((Date.now()-BOSS_EPOCH)/BOSS_PER
 function wbAtt(){const a=App.acc,d=dayKey();return (a.wbd&&a.wbd.d===d)?Math.max(0,WB_ATT-(a.wbd.n||0)):WB_ATT;}
 function bossLeft(t){const s=Math.max(0,Math.floor(t/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h>=24?Math.floor(h/24)+' วัน '+(h%24)+' ชม.':h+' ชม. '+m+' นาที';}
 async function loadWb(){const pid=wbPid();App.wb={pid,tot:0,dm:0,cl:false,ok:false,load:true};
- try{const s=await fbDb.ref('wboss/'+pid).once('value'),v=s.val()||{};const u=App.id;
+ try{await wbFlush();const s=await fbDb.ref('wboss/'+pid).once('value'),v=s.val()||{};const u=App.id;
   const dmv=v.dm||{},nmv=v.nm||{},all=Object.keys(dmv).map(k=>({u:k,d:+dmv[k]||0,n:String(nmv[k]||('ผู้เล่น '+k.slice(-4)))})).filter(r=>r.d>0).sort((x,y)=>y.d-x.d);
   const mi=all.findIndex(r=>r.u===u);
   if(dmv[u]>0&&!nmv[u]){const mine=String(App.acc.name||'').slice(0,16);fbDb.ref('wboss/'+pid+'/nm/'+u).set(mine).catch(()=>{});all[mi].n=mine;nmv[u]=mine;}
@@ -2002,7 +2002,7 @@ async function bossOver(won){
   h+='<div>ทำดาเมจใส่บอสโลกรอบนี้ <b class="win">'+fmt(dmg)+'</b></div>';
   if(dmg>0){try{const pid=G.pid;
    await wbSubmit(pid,dmg,true);
-   h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ (ต้องวางกฎ Firebase ใหม่)</div>';}}
+   h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ — ระบบเก็บดาเมจนี้ไว้ในบัญชีแล้ว และจะส่งซ้ำให้อัตโนมัติเมื่อเปิดหน้าบอสครั้งต่อไป (แอดมินต้องวางกฎ Firebase ล่าสุด)</div>';}}
   else h+='<div class="muted">ไม่ได้ทำดาเมจเลย</div>';
   loadWb();
  }
@@ -2032,11 +2032,22 @@ function questH(){const q=qEnsure();
  return '<div class="sechd">📅 ภารกิจประจำวัน <span class="muted" style="font-size:12px;font-weight:400">รีเซ็ตเที่ยงคืน</span></div><div class="qs">'+q.l.map(id=>{const x=QPOOL.find(y=>y.id===id),p=q.p[id]||0,done=p>=x.n,cl=q.c[id];
   return '<div class="q'+(cl?' cl':'')+'"><div class="qt"><b>'+x.tx+'</b><small>รางวัล '+fmt(x.m)+(x.g?' + 💎'+x.g:'')+'</small><div class="qb"><i style="width:'+(p/x.n*100)+'%"></i></div></div>'+
   (cl?'<span class="muted">✓ รับแล้ว</span>':done?'<button class="btn pri sm" data-act="qclaim" data-a="'+id+'">รับ</button>':'<span class="muted">'+p+'/'+x.n+'</span>')+'</div>';}).join('')+'</div>';}
+// ส่งดาเมจบอสโลก: ถ้าส่วนไหนล้มเหลวจะเก็บไว้ในบัญชี (a.wq) แล้วส่งซ้ำอัตโนมัติ ดาเมจไม่หาย
+async function wbParts(e){let ok=true;
+ if(e.t){try{await fbDb.ref('wboss/'+e.pid+'/tot').transaction(c=>Math.min(1000000,(+c||0)+e.d));e.t=0;}catch(x){ok=false;}}
+ if(e.m){try{await fbDb.ref('wboss/'+e.pid+'/dm/'+App.id).transaction(c=>Math.min(1000000,(+c||0)+e.d));e.m=0;}catch(x){ok=false;}}
+ if(ok){try{await fbDb.ref('wboss/'+e.pid+'/nm/'+App.id).set(String(App.acc.name||'').slice(0,16));}catch(x){}}
+ return ok;}
 async function wbSubmit(pid,dmg,host){
- if(host)await fbDb.ref('wboss/'+pid+'/tot').transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
- await fbDb.ref('wboss/'+pid+'/dm/'+App.id).transaction(c=>Math.min(WB_MAX,(+c||0)+dmg));
- try{await fbDb.ref('wboss/'+pid+'/nm/'+App.id).set(String(App.acc.name||'').slice(0,16));}catch(e){}
+ const e={pid,d:Math.max(0,Math.trunc(dmg)),t:host?1:0,m:1};
+ if(await wbParts(e))return;
+ const a=App.acc;a.wq=Array.isArray(a.wq)?a.wq:[];a.wq.push(e);if(a.wq.length>30)a.wq.shift();persist();
+ const er=new Error('wb');er.queued=true;throw er;
 }
+async function wbFlush(){const a=App.acc;if(!a||!Array.isArray(a.wq)||!a.wq.length||!hasDB()||App.wbFl)return 0;App.wbFl=1;let n=0;
+ try{const keep=[];for(const e of a.wq){if(await wbParts(e))n++;else keep.push(e);}
+  if(n||keep.length!==a.wq.length){a.wq=keep;if(!keep.length)delete a.wq;persist();}}catch(x){}
+ App.wbFl=0;return n;}
 function wbTopH(w){
  if(!w||!w.top||!w.top.length)return '<div class="muted" style="font-size:13px">ยังไม่มีใครทำดาเมจรอบนี้</div>';
  const row=(r,i)=>'<div class="lr'+(r.u===App.id?' me':'')+'"><span>'+(['🥇','🥈','🥉'][i]||((i+1)+'.'))+'</span><span>'+esc(r.n)+'</span><b>'+fmt(r.d)+'</b></div>';
@@ -2438,7 +2449,7 @@ async function bossRoomOver(T){
   h+='<div>ทีมทำดาเมจใส่บอสโลกรอบนี้ <b class="win">'+fmt(dmg)+'</b></div>';
   if(dmg>0){try{
    await wbSubmit(B.pid,dmg,!!G.H);
-   h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว'+(won?' · ถ้าบอสโลกตายไปแล้วกดรับรางวัลได้ที่หน้าบอส':'')+'</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ (ต้องวางกฎ Firebase ใหม่)</div>';}}
+   h+='<div class="muted" style="font-size:13px">บันทึกดาเมจแล้ว'+(won?' · ถ้าบอสโลกตายไปแล้วกดรับรางวัลได้ที่หน้าบอส':'')+'</div>';}catch(e){h+='<div class="err">บันทึกดาเมจไม่สำเร็จ — ระบบเก็บดาเมจนี้ไว้ในบัญชีแล้ว และจะส่งซ้ำให้อัตโนมัติเมื่อเปิดหน้าบอสครั้งต่อไป (แอดมินต้องวางกฎ Firebase ล่าสุด)</div>';}}
   loadWb();
  }
  h+='<button class="btn pri" data-act="bossopen">กลับหน้าบอส</button></div>';
