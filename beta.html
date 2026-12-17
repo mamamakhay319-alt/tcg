@@ -1464,12 +1464,13 @@ setInterval(emoSync,600);
 // ---------- ธีมคริสมาสต์ (หน้าตาเท่านั้น ไม่แตะกติกา/สมดุล) ----------
 const XMAS_START=Date.parse('2026-12-22T00:00:00+07:00'),XMAS_END=Date.parse('2026-12-31T23:59:59+07:00'); // เปลี่ยนวันเริ่มเป็น 22 ธ.ค. ได้ที่นี่
 function xmasPrev(){try{return /[?&]xmas=1/.test(location.search)||localStorage.getItem('xmasprev')==='1';}catch(e){return false;}}
-function xmasOn(){const n=Date.now();return xmasPrev()||(n>=XMAS_START&&n<=XMAS_END);}
+const XMAS_BETA_EARLY=true; // เฉพาะเบต้า: เปิดธีมก่อนเพื่อทดสอบ (เกมจริงไม่มีบรรทัดนี้)
+function xmasOn(){const n=Date.now();return xmasPrev()||(XMAS_BETA_EARLY&&n<=XMAS_END)||(n>=XMAS_START&&n<=XMAS_END);}
 function xmasSnow(){try{return localStorage.getItem('xmassnow')!=='0'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){return true;}}
-function xmasLeft(){let s=Math.max(0,Math.floor((XMAS_END-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);return {d,h,m,s:s%60,ms:XMAS_END-Date.now()};}
+function xmasLeft(){const T=Date.now()<XMAS_START?XMAS_START:XMAS_END;let s=Math.max(0,Math.floor((T-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);return {d,h,m,s:s%60,ms:T-Date.now()};}
 function xmasBannerH(){if(!xmasOn())return '';const pre=Date.now()<XMAS_START;
  return '<div class="xban"><div class="xt">🎄 อีเวนต์คริสมาสต์ 🎁</div><div class="xs">'+(pre?'เริ่ม 22 ธ.ค. · ':'')+'สิ้นสุด 31 ธ.ค. เวลา 23:59 น.</div><div class="xc" id="xcd">…</div><div class="xg">🎁 สิ้นสุดอีเวนต์ มีของขวัญชิ้นใหญ่แจกผู้เล่นทุกคน</div><button class="xsn" data-act="xsnow">'+(xmasSnow()?'❄️ ปิดหิมะ':'❄️ เปิดหิมะ')+'</button></div>';}
-function xmasTick(){const e=document.getElementById('xcd');if(!e)return;const t=xmasLeft();e.textContent=t.ms<=0?'อีเวนต์จบแล้ว':'เหลืออีก '+t.d+' วัน '+String(t.h).padStart(2,'0')+':'+String(t.m).padStart(2,'0')+':'+String(t.s).padStart(2,'0');}
+function xmasTick(){const e=document.getElementById('xcd');if(!e)return;const t=xmasLeft();e.textContent=t.ms<=0?'อีเวนต์จบแล้ว':(Date.now()<XMAS_START?'เริ่มในอีก ':'เหลืออีก ')+t.d+' วัน '+String(t.h).padStart(2,'0')+':'+String(t.m).padStart(2,'0')+':'+String(t.s).padStart(2,'0');}
 function xmasApply(){const on=xmasOn(),b=document.body;if(!b)return;b.classList.toggle('xmas',on);
  let sf=document.getElementById('snowf');
  if(!on||!xmasSnow()){if(sf)sf.remove();}
