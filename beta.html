@@ -1725,7 +1725,9 @@ const VIEWS={
   let h='<section class="sec" style="max-width:560px"><h2>🧩 เศษการ์ด</h2><p class="sub">แยกการ์ดซ้ำเป็นเศษ แล้วนำไปแลกของ · แยกได้เฉพาะใบที่เกินจากที่ใช้ในเด็ค (เก็บไว้อย่างน้อย 1 ใบเสมอ)</p>'+
    '<div class="panel" style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px"><div>🧩 เศษการ์ด <b>'+fmt(s.n)+'</b></div><div>✨ เศษไชนี่ <b>'+fmt(s.s)+'</b></div></div>'+
    '<div class="muted" style="font-size:13px;margin-bottom:12px">พื้นฐาน 1 · หายาก 2 · อีปิค 3 · รีเจ้น 4 · เรนเจอร์ 5 เศษ · ไชนี่ปกติ 1 เศษไชนี่ (ไม่รวมงานอาร์ต ซีเคร็ท และการ์ด Limited)</div>'+
-   '<div class="panel" style="margin-bottom:14px"><b>🛒 ร้านแลกเศษ</b><div class="muted" style="font-size:13px">ยังไม่เปิด — เร็วๆ นี้</div></div>';
+   '<div class="panel" style="margin-bottom:14px"><b>🛒 ร้านแลกเศษ</b><div class="muted" style="font-size:13px">ยังไม่เปิด — เร็วๆ นี้</div></div>'+
+   (xmasOn()?'<div class="panel" style="margin-bottom:14px;border-color:#9fd3ff"><b>❄️ เกร็ดหิมะ (โทเค็นคริสมาส)</b><div style="margin:6px 0">คุณมี ❄️ <b>'+fmt(s.f)+'</b> เกร็ดหิมะ</div><div class="muted" style="font-size:13px;margin-bottom:8px">10 เศษการ์ด = 1 เกร็ดหิมะ · ใช้แลกของในร้านค้าคริสมาส (ของที่แลกได้ กำลังเตรียม — เร็วๆ นี้)</div>'+
+    (s.n>=10?'<button class="btn sm pri" data-act="shflake" data-a="1">แลก 1 (ใช้ 10 เศษ)</button> <button class="btn sm" data-act="shflake" data-a="'+Math.floor(s.n/10)+'">แลกทั้งหมด → '+Math.floor(s.n/10)+' ❄️</button>':'<div class="muted" style="font-size:13px">ต้องมีเศษการ์ดอย่างน้อย 10</div>')+'</div>':'');
   if(!ids.length)return h+'<div class="panel">ยังไม่มีการ์ดซ้ำที่แยกได้</div></section>';
   if(tot)h+='<button class="btn pri" data-act="shall" style="width:100%;margin-bottom:12px">แยกส่วนเกินทั้งหมด (ไม่รวมไชนี่) → +'+tot+' เศษ</button>';
   return h+ids.map(id=>{const c=CARDS[id],y=shYield(id),u=shSurplus(id);return '<div class="panel" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><div style="flex:1;min-width:130px"><b>'+esc(c.name)+(c.rar==='shiny'?' ✨':'')+'</b><div class="muted" style="font-size:12px">'+RARN[c.rar]+' · มี '+a.cards[id]+' · ส่วนเกิน '+u+' · ใบละ '+y.v+(y.k==='s'?' เศษไชนี่':' เศษ')+'</div></div><button class="btn sm" data-act="shdis" data-a="'+id+'|1">แยก 1</button>'+(u>1?'<button class="btn sm" data-act="shdis" data-a="'+id+'|'+u+'">แยก '+u+'</button>':'')+'</div>';}).join('')+'</section>';
@@ -2111,7 +2113,7 @@ function wbTopH(w){
  if(w.me&&w.me.rank>w.top.length)h+='<div class="muted" style="text-align:center">⋯</div>'+row(w.me,w.me.rank-1).replace(/<span>[^<]*<\/span>/,'<span>'+w.me.rank+'.</span>');
  return h+'</div>';}
 // ---------- เศษการ์ด ----------
-function shOf(a){const s=a.sh=a.sh&&typeof a.sh==='object'?a.sh:{};s.n=Math.max(0,s.n|0);s.s=Math.max(0,s.s|0);return s;}
+function shOf(a){const s=a.sh=a.sh&&typeof a.sh==='object'?a.sh:{};s.n=Math.max(0,s.n|0);s.s=Math.max(0,s.s|0);s.f=Math.max(0,s.f|0);return s;}
 function shYield(id){const c=CARDS[id];if(!c||c.gemk||c.nosn&&c.rar==='shiny')return null;if(c.pack&&GACHA[c.pack]&&GACHA[c.pack].lim)return null;
  if(c.rar==='shiny')return {k:'s',v:1};const i=RAR.indexOf(c.rar);return i>=0?{k:'n',v:i+1}:null;}
 function shSurplus(id){const a=App.acc,own=a.cards[id]||0;let u=1;(a.decks||[]).forEach(d=>{u=Math.max(u,(d.cards&&d.cards[id])|0);});return Math.max(0,own-u);}
@@ -2811,6 +2813,7 @@ const ACTIONS={
   catch(er){setMsg('d-msg','เผยแพร่ไม่สำเร็จ ('+((er&&er.code)||'ตรวจอินเทอร์เน็ต')+') ถ้าเพิ่งอัปเดต ต้องเพิ่มกฎ Firebase ของเด็คแนะนำก่อน');}},
  recsopen(){go('recs');loadRecs();},
  shardsopen(){go('shards');},
+ shflake(v){const s=shOf(App.acc),k=Math.min(+v||0,Math.floor(s.n/10));if(!xmasOn()||k<=0)return;s.n-=k*10;s.f+=k;persist();toast('แลก '+k+' เกร็ดหิมะ ใช้ '+(k*10)+' เศษ');render();renderTop();},
  shdis(v){const [id,n]=String(v).split('|');const y=shYield(id);if(!y)return;const k=Math.min(+n||0,shSurplus(id));if(k<=0)return;
   if(CARDS[id].rar==='shiny'&&!confirm('แยกการ์ดไชนี่ '+k+' ใบ? เลขลำดับของใบที่แยกจะหายถาวร'))return;
   const g=shDismantle(id,k);toast('แยก '+CARDS[id].name+' '+k+' ใบ ได้ '+g+(y.k==='s'?' เศษไชนี่':' เศษ'));render();renderTop();},
