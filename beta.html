@@ -1460,6 +1460,40 @@ function emoSync(force){
  const sig=(emoOpen?1:0)+'|'+(emoMuted()?1:0);if(!force&&ui.dataset.on==='1'&&ui.dataset.sig===sig)return;ui.dataset.on='1';ui.dataset.sig=sig;
  ui.innerHTML=(emoOpen?'<div class="ep">'+EMOS.map((t,i)=>'<button data-emo="'+i+'">'+esc(t)+'</button>').join('')+'<button class="mu" data-emo="mute">'+(emoMuted()?'🔕 ปิดการแสดงของอีกฝั่งอยู่ (กดเพื่อเปิด)':'🔔 ปิดการแสดงของอีกฝั่ง')+'</button></div>':'')+'<button class="eb" data-emo="toggle" aria-label="ส่งอีโมจิ">💬</button>';}
 setInterval(emoSync,600);
+
+// ---------- ธีมคริสมาสต์ (หน้าตาเท่านั้น ไม่แตะกติกา/สมดุล) ----------
+const XMAS_START=Date.parse('2026-12-22T00:00:00+07:00'),XMAS_END=Date.parse('2026-12-31T23:59:59+07:00'); // เปลี่ยนวันเริ่มเป็น 22 ธ.ค. ได้ที่นี่
+function xmasPrev(){try{return /[?&]xmas=1/.test(location.search)||localStorage.getItem('xmasprev')==='1';}catch(e){return false;}}
+function xmasOn(){const n=Date.now();return xmasPrev()||(n>=XMAS_START&&n<=XMAS_END);}
+function xmasSnow(){try{return localStorage.getItem('xmassnow')!=='0'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){return true;}}
+function xmasLeft(){let s=Math.max(0,Math.floor((XMAS_END-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);return {d,h,m,s:s%60,ms:XMAS_END-Date.now()};}
+function xmasBannerH(){if(!xmasOn())return '';const pre=Date.now()<XMAS_START;
+ return '<div class="xban"><div class="xt">🎄 อีเวนต์คริสมาสต์ 🎁</div><div class="xs">'+(pre?'เริ่ม 22 ธ.ค. · ':'')+'สิ้นสุด 31 ธ.ค. เวลา 23:59 น.</div><div class="xc" id="xcd">…</div><div class="xg">🎁 สิ้นสุดอีเวนต์ มีของขวัญชิ้นใหญ่แจกผู้เล่นทุกคน</div><button class="xsn" data-act="xsnow">'+(xmasSnow()?'❄️ ปิดหิมะ':'❄️ เปิดหิมะ')+'</button></div>';}
+function xmasTick(){const e=document.getElementById('xcd');if(!e)return;const t=xmasLeft();e.textContent=t.ms<=0?'อีเวนต์จบแล้ว':'เหลืออีก '+t.d+' วัน '+String(t.h).padStart(2,'0')+':'+String(t.m).padStart(2,'0')+':'+String(t.s).padStart(2,'0');}
+function xmasApply(){const on=xmasOn(),b=document.body;if(!b)return;b.classList.toggle('xmas',on);
+ let sf=document.getElementById('snowf');
+ if(!on||!xmasSnow()){if(sf)sf.remove();}
+ else if(!sf){sf=document.createElement('div');sf.id='snowf';sf.className='snowf';let h='';for(let i=0;i<26;i++){const l=Math.random()*100,sz=8+Math.random()*10,du=9+Math.random()*10,de=-Math.random()*18,dx=(Math.random()*60-30).toFixed(0);h+='<i style="left:'+l.toFixed(1)+'%;font-size:'+sz.toFixed(0)+'px;animation-duration:'+du.toFixed(1)+'s;animation-delay:'+de.toFixed(1)+'s;--dx:'+dx+'px">'+(i%3?'❄':'•')+'</i>';}sf.innerHTML=h;document.body.appendChild(sf);}
+ if(sf)sf.style.display=(App.view==='game')?'none':'';
+ xmasTick();}
+(function(){const st=document.createElement('style');st.textContent=`
+body.xmas{--bg:#0c1a14;--bg2:#10241b;--panel:#16301f;--panel2:#1f4130;--line:#3a6a50;--brass:#f2c14e;--danger:#ef5b4c}
+body.xmas{background:radial-gradient(1200px 700px at 50% -10%,#1f4a34 0,var(--bg) 60%) fixed,var(--bg)}
+body.xmas .top{position:relative}
+body.xmas .top::after{content:'';position:absolute;left:0;right:0;bottom:4px;height:5px;border-radius:5px;background:repeating-linear-gradient(90deg,#ef5b4c 0 14px,#6fd08a 14px 28px,#f2c14e 28px 42px,#e8f6ff 42px 56px);opacity:.9;animation:xtw 1.8s ease-in-out infinite alternate}
+@keyframes xtw{from{filter:brightness(.7)}to{filter:brightness(1.25)}}
+body.xmas .brand{color:#ffe9a8}
+body.xmas .mode.boss{border-color:#b83a30;background:linear-gradient(135deg,#5a1f1f,#142418 70%)}
+body.xmas .panel,body.xmas .mode,body.xmas .mt{border-color:var(--line)}
+.xban{position:relative;margin:4px 0 14px;padding:14px 16px;border-radius:16px;text-align:center;background:linear-gradient(135deg,#7a1f1b 0%,#1d4a31 100%);border:1px solid #f2c14e88;box-shadow:0 6px 22px #0007,inset 0 0 0 1px #ffffff14}
+.xban .xt{font:600 20px var(--ff-d);color:#fff4cf}.xban .xs{font-size:13px;color:#ffe9a8;margin-top:2px}
+.xban .xc{margin:8px auto;display:inline-block;padding:5px 14px;border-radius:99px;background:#0009;font:600 18px var(--ff-d);color:#fff;letter-spacing:.03em}
+.xban .xg{font-size:14px;color:#fff}.xban .xsn{margin-top:8px;padding:3px 12px;border-radius:99px;border:1px solid #ffffff55;background:#0004;color:#fff;font-size:12px}
+.snowf{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.snowf i{position:absolute;top:-24px;color:#fff;opacity:.85;font-style:normal;text-shadow:0 0 4px #fff8;animation:snowfall linear infinite}
+@keyframes snowfall{to{transform:translate(var(--dx),108vh) rotate(200deg)}}
+@media (prefers-reduced-motion:reduce){body.xmas .top::after{animation:none}}`;document.head.appendChild(st);
+ setInterval(xmasApply,1000);document.addEventListener('DOMContentLoaded',xmasApply);})();
 let toastT=0;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true;},2800);}
 function tagTabs(){const cur=App.tagf==='all'?'ทุกแท็ก':esc(App.tagf);return '<div class="tagbar"><button class="tab tagbtn" data-act="tagopen" aria-expanded="'+(!!App.tagOpen)+'" aria-pressed="'+(App.tagf!=='all')+'">🏷 แท็ก: '+cur+(App.tagOpen?' ▴':' ▾')+'</button>'+(App.tagf!=='all'?'<button class="tab tagclr" data-act="tagf" data-a="all" aria-label="ล้างแท็ก">✕ ล้าง</button>':'')+'</div>'+(App.tagOpen?'<div class="tagpanel">'+['all',...ALLTAGS].map(t=>'<button class="tab" data-act="tagf" data-a="'+esc(t)+'" aria-pressed="'+(App.tagf===t)+'">'+(t==='all'?'ทุกแท็ก':esc(t))+'</button>').join('')+'</div>':'');}
@@ -1540,7 +1574,7 @@ function renderNav(){
 function renderTop(){
  const t=$('#top');
  if(!App.acc){t.innerHTML='';return;}
- t.innerHTML='<button class="brand" data-act="home">เว็บเกมการ์ด</button><span class="sp"></span><span class="chip money">เงิน <b>'+fmt(App.acc.money)+'</b></span><span class="chip">💎 <b>'+fmt(App.acc.gems||0)+'</b></span>'+'<button class="chip" data-act="account">'+esc(App.acc.name)+'</button>';
+ t.innerHTML='<button class="brand" data-act="home">'+(xmasOn()?'🎄 ':'')+'เว็บเกมการ์ด</button><span class="sp"></span><span class="chip money">เงิน <b>'+fmt(App.acc.money)+'</b></span><span class="chip">💎 <b>'+fmt(App.acc.gems||0)+'</b></span>'+'<button class="chip" data-act="account">'+esc(App.acc.name)+'</button>';
 }
 function myPas(){const p=App.acc&&App.acc.pas;return p&&p.eq&&p.own.indexOf(p.eq)>=0&&PASSIVES[p.eq]?p.eq:null;}
 function dayKey(){return new Date(Date.now()+7*3600e3).toISOString().slice(0,10);}
@@ -1563,7 +1597,7 @@ const VIEWS={
  home(){
   if(hasDB()&&App.lbBoot!==App.id){App.lbBoot=App.id;lbBoot();}
   const a=App.acc,d=activeDeck(),dc=d?deckCheck(d.cards,a.cards):'ยังไม่มีเด็ค';
-   return '<section class="sec"><div class="hello"><h2>สวัสดี '+esc(a.name)+titleH(a)+'</h2><span class="chip">ชนะ <b>'+a.wins+'</b> แพ้ <b>'+a.losses+'</b></span></div>'+
+   return '<section class="sec">'+xmasBannerH()+'<div class="hello"><h2>สวัสดี '+esc(a.name)+titleH(a)+'</h2><span class="chip">ชนะ <b>'+a.wins+'</b> แพ้ <b>'+a.losses+'</b></span></div>'+
    (dc?'<p class="err">เด็คที่ใช้อยู่ยังเล่นไม่ได้: '+esc(dc)+'</p>':'')+
    '<div class="sechd">⚔️ เลือกโหมดเล่น</div><div class="modes">'+
    '<button class="mode wide boss" data-act="bossopen"><i>👹</i><div><h3>โหมดบอส</h3><p>ท้าบอส Gem ST-7 · บอสโลก · ชวนเพื่อนตีได้</p></div></button>'+
@@ -2784,6 +2818,7 @@ const ACTIONS={
  endlessopen(){closeModal();go('endless');},
  esstart(){App.es=null;startEndless(1,0);},
  esnext(){closeModal();const e=App.es;if(e)startEndless(e.st,e.hp);},
+ xsnow(){try{localStorage.setItem('xmassnow',xmasSnow()?'0':'1');}catch(e){}xmasApply();render();},
  practiceopen(){closeModal();go('practice');loadRecs();},
  plvl(k){if(PL_LV[k]){App.pl=k;render();}},
  pstart(id){startPractice(id);},
