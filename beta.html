@@ -1439,6 +1439,27 @@ function genRender(){const g=GN,V=G.V;if(!g)return;const f=g.f;if(f.disc){let h=
  openModal(h);}
 function openModal(h){const m=$('#modal');m.innerHTML='<div class="box">'+h+'</div>';m.hidden=false;}
 function closeModal(){GN=null;const m=$('#modal');m.hidden=true;m.innerHTML='';}
+
+// ---------- อีโมจิ/ข้อความสำเร็จรูประหว่างเกม (โหมดที่มีคนจริง) ----------
+const EMOS=['👍','😂','😮','😡','🙏','🔥','GG','เก่งมาก!','ขอเวลาคิดแปปนึง','เล่นดีมาก','ซวยแล้ว','ขอบคุณนะ'];
+let emoLast=0,emoSeen={},emoRoom=null,emoOffFn=null,emoOpen=false;
+function emoMuted(){try{return localStorage.getItem('emooff')==='1';}catch(e){return false;}}
+function emoShow(i,name,mine){if(emoMuted()&&!mine)return;const t=EMOS[i];if(t==null)return;let b=document.getElementById('emoBox');if(!b)return;
+ const d=document.createElement('div');d.className='emob'+(mine?' me':'');d.innerHTML='<small>'+esc(mine?'คุณ':String(name||'').slice(0,16))+'</small> '+esc(t);b.appendChild(d);
+ while(b.children.length>4)b.removeChild(b.firstChild);setTimeout(()=>{try{d.remove();}catch(e){}},2800);}
+function emoSend(i){const now=Date.now();if(!G||!G.room||!(i>=0&&i<EMOS.length))return;if(now-emoLast<2000){toast('ส่งถี่เกินไป รอสักครู่');return;}
+ emoLast=now;emoOpen=false;try{G.room.emit('emo',{i,n:String(App.acc.name||'').slice(0,16)}).catch(()=>{});}catch(e){}emoShow(i,'',true);emoSync(true);}
+function emoSync(force){
+ let ui=document.getElementById('emoUi');
+ if(!ui){const st=document.createElement('style');st.textContent='#emoUi{position:fixed;right:12px;bottom:14px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px}#emoUi .eb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);font-size:22px;padding:0}#emoUi .ep{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);width:min(78vw,260px)}#emoUi .ep button{padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:15px;white-space:normal;line-height:1.2}#emoUi .ep .mu{grid-column:1/-1;font-size:12px;opacity:.8}#emoBox{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:41;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none}.emob{padding:6px 14px;border-radius:99px;background:#000c;border:1px solid var(--line);font-size:17px;color:#fff}.emob small{opacity:.7;font-size:12px;margin-right:4px}.emob.me{border-color:#e0b04a}';document.head.appendChild(st);
+  ui=document.createElement('div');ui.id='emoUi';document.body.appendChild(ui);const bx=document.createElement('div');bx.id='emoBox';document.body.appendChild(bx);
+  ui.addEventListener('click',e=>{const t=e.target.closest('[data-emo]');if(!t)return;e.stopPropagation();const v=t.dataset.emo;if(v==='toggle'){emoOpen=!emoOpen;emoSync(true);}else if(v==='mute'){try{localStorage.setItem('emooff',emoMuted()?'0':'1');}catch(x){}emoSync(true);}else emoSend(+v);});}
+ const on=!!(G&&G.room&&App.view==='game'&&G.mode!=='ai'&&!(G.S&&G.S.over&&G.mode==='host'));
+ if(on&&G.room!==emoRoom){try{emoOffFn&&emoOffFn();}catch(e){}emoRoom=G.room;emoSeen={};const rr=G.room;emoOffFn=rr.on('emo',m=>{if(m.isMe||!m.data||typeof m.data.i!=='number')return;const n=Date.now();if(n-(emoSeen[m.peer]||0)<800)return;emoSeen[m.peer]=n;emoShow(m.data.i|0,m.data.n,false);});}
+ if(!on){if(ui.dataset.on!=='0'){ui.dataset.on='0';ui.innerHTML='';emoOpen=false;}if(emoRoom){try{emoOffFn&&emoOffFn();}catch(e){}emoRoom=null;emoOffFn=null;}return;}
+ const sig=(emoOpen?1:0)+'|'+(emoMuted()?1:0);if(!force&&ui.dataset.on==='1'&&ui.dataset.sig===sig)return;ui.dataset.on='1';ui.dataset.sig=sig;
+ ui.innerHTML=(emoOpen?'<div class="ep">'+EMOS.map((t,i)=>'<button data-emo="'+i+'">'+esc(t)+'</button>').join('')+'<button class="mu" data-emo="mute">'+(emoMuted()?'🔕 ปิดการแสดงของอีกฝั่งอยู่ (กดเพื่อเปิด)':'🔔 ปิดการแสดงของอีกฝั่ง')+'</button></div>':'')+'<button class="eb" data-emo="toggle" aria-label="ส่งอีโมจิ">💬</button>';}
+setInterval(emoSync,600);
 let toastT=0;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true;},2800);}
 function tagTabs(){const cur=App.tagf==='all'?'ทุกแท็ก':esc(App.tagf);return '<div class="tagbar"><button class="tab tagbtn" data-act="tagopen" aria-expanded="'+(!!App.tagOpen)+'" aria-pressed="'+(App.tagf!=='all')+'">🏷 แท็ก: '+cur+(App.tagOpen?' ▴':' ▾')+'</button>'+(App.tagf!=='all'?'<button class="tab tagclr" data-act="tagf" data-a="all" aria-label="ล้างแท็ก">✕ ล้าง</button>':'')+'</div>'+(App.tagOpen?'<div class="tagpanel">'+['all',...ALLTAGS].map(t=>'<button class="tab" data-act="tagf" data-a="'+esc(t)+'" aria-pressed="'+(App.tagf===t)+'">'+(t==='all'?'ทุกแท็ก':esc(t))+'</button>').join('')+'</div>':'');}
