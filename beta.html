@@ -1611,7 +1611,7 @@ const VIEWS={
    '<button class="mode" data-act="go" data-a="room"><i>👥</i><h3>เล่นกับเพื่อน</h3><p>สร้างห้อง/ใส่รหัส ชนะ 500</p></button>'+
    '<button class="mode" data-act="go" data-a="team"><i>🛡️</i><h3>เล่น 2v2</h3><p>คุณ + AI สู้ AI 2 ตัว</p></button>'+
    '<button class="mode ev" data-act="go" data-a="event"><i>✦</i><h3>อีเว้นท์ ×2</h3><p>AI ระดับยาก ชนะรับ 5,000</p></button></div>'+
-   questH()+'<div class="sechd">📦 เมนู</div><div class="mt3">'+
+   xquestH()+questH()+'<div class="sechd">📦 เมนู</div><div class="mt3">'+
    '<button class="mt" data-act="go" data-a="gacha"><i>🎰</i><b>กาชา</b><small>สุ่มการ์ด</small></button>'+
    '<button class="mt" data-act="go" data-a="decks"><i>🧩</i><b>จัดเด็ค</b><small>'+(d?esc(d.name):'สร้างเด็ค')+'</small></button>'+
    '<button class="mt" data-act="recsopen"><i>⭐</i><b>เด็คแนะนำ</b><small>ผู้เล่นแชร์</small></button>'+
@@ -2086,11 +2086,27 @@ function qEnsure(){const a=App.acc,d=dayKey();if(a.q&&a.q.d===d&&Array.isArray(a
  let pool=QPOOL.slice();const l=[];
  while(l.length<3&&pool.length){h=(Math.imul(h,1103515245)+12345)>>>0;const x=pool[(h>>>8)%pool.length];l.push(x.id);pool=pool.filter(y=>y.t!==x.t);}
  a.q={d,l,p:{},c:{}};return a.q;}
-function qAdd(t,n){try{const q=qEnsure();QPOOL.forEach(x=>{if(x.t===t&&q.l.indexOf(x.id)>=0)q.p[x.id]=Math.min(x.n,(q.p[x.id]||0)+(n||1));});}catch(e){}}
+const XQPOOL=[
+ {id:'xplay3',t:'play',n:3,tx:'🎄 เล่นเกมให้จบ 3 เกม',m:10000,g:5,f:10},
+ {id:'xwinai2',t:'winai',n:2,tx:'🎄 ชนะ AI 2 เกม',m:15000,g:5,f:15},
+ {id:'xwinpvp1',t:'winpvp',n:1,tx:'🎄 ชนะผู้เล่นจริง/เพื่อน 1 เกม',m:20000,g:10,f:20},
+ {id:'xpull5',t:'pull',n:5,tx:'🎄 สุ่มกาชา 5 ครั้ง',m:10000,g:5,f:10},
+ {id:'xboss1',t:'boss',n:1,tx:'🎄 ท้าบอส 1 ครั้ง',m:20000,g:10,f:15},
+ {id:'xwboss1',t:'wboss',n:1,tx:'🎄 ตีบอสโลก 1 ครั้ง',m:30000,g:10,f:20}];
+function xqEnsure(){const a=App.acc,d=dayKey();if(a.xq&&a.xq.d===d&&Array.isArray(a.xq.l))return a.xq;
+ let h=7;const s='xmas'+d+(App.id||'');for(let i=0;i<s.length;i++)h=(Math.imul(h,31)+s.charCodeAt(i))>>>0;
+ let pool=XQPOOL.slice();const l=[];
+ while(l.length<3&&pool.length){h=(Math.imul(h,1103515245)+12345)>>>0;const x=pool[(h>>>8)%pool.length];l.push(x.id);pool=pool.filter(y=>y.t!==x.t);}
+ a.xq={d,l,p:{},c:{}};return a.xq;}
+function qAdd(t,n){try{if(xmasOn()){const q=xqEnsure();XQPOOL.forEach(x=>{if(x.t===t&&q.l.indexOf(x.id)>=0)q.p[x.id]=Math.min(x.n,(q.p[x.id]||0)+(n||1));});}}catch(e){}try{const q=qEnsure();QPOOL.forEach(x=>{if(x.t===t&&q.l.indexOf(x.id)>=0)q.p[x.id]=Math.min(x.n,(q.p[x.id]||0)+(n||1));});}catch(e){}}
 function gameEnd(won,kind){try{const a=App.acc,u=G&&G.used;a.cs=a.cs||{};
  if(u)Object.keys(u).forEach(id=>{if(!CARDS[id])return;const r=a.cs[id]=a.cs[id]||[0,0];r[0]++;if(won)r[1]++;});
  if(G)G.used=null;a.tg=(a.tg||0)+1;if(won)a.tw=(a.tw||0)+1;
  qAdd('play');if(kind==='ai'&&won)qAdd('winai');if(kind==='pvp'&&won)qAdd('winpvp');if(kind==='boss'||kind==='wboss')qAdd('boss');if(kind==='wboss')qAdd('wboss');persist();}catch(e){}}
+function xquestH(){if(!xmasOn())return '';const q=xqEnsure();
+ return '<div class="sechd">🎄 ภารกิจคริสมาสต์ <span class="muted" style="font-size:12px;font-weight:400">รีเซ็ตเที่ยงคืน · แยกจากภารกิจประจำวัน</span></div><div class="qs">'+q.l.map(id=>{const x=XQPOOL.find(y=>y.id===id),p=q.p[id]||0,done=p>=x.n,cl=q.c[id];
+  return '<div class="q'+(cl?' cl':'')+'"><div class="qt"><b>'+x.tx+'</b><small>รางวัล ❄️'+x.f+' + '+fmt(x.m)+' + 💎'+x.g+'</small><div class="qb"><i style="width:'+(p/x.n*100)+'%"></i></div></div>'+
+  (cl?'<span class="muted">✓ รับแล้ว</span>':done?'<button class="btn pri sm" data-act="xqclaim" data-a="'+id+'">รับ</button>':'<span class="muted">'+p+'/'+x.n+'</span>')+'</div>';}).join('')+'</div>';}
 function questH(){const q=qEnsure();
  return '<div class="sechd">📅 ภารกิจประจำวัน <span class="muted" style="font-size:12px;font-weight:400">รีเซ็ตเที่ยงคืน</span></div><div class="qs">'+q.l.map(id=>{const x=QPOOL.find(y=>y.id===id),p=q.p[id]||0,done=p>=x.n,cl=q.c[id];
   return '<div class="q'+(cl?' cl':'')+'"><div class="qt"><b>'+x.tx+'</b><small>รางวัล '+fmt(x.m)+(x.g?' + 💎'+x.g:'')+'</small><div class="qb"><i style="width:'+(p/x.n*100)+'%"></i></div></div>'+
@@ -2782,6 +2798,7 @@ const ACTIONS={
  startai(){startAI();},
  bossopen(){closeModal();if(App.view!=='boss')go('boss');loadWb();},
  startboss(k){startBoss(k);},
+ xqclaim(id){if(!xmasOn())return;const q=xqEnsure(),x=XQPOOL.find(y=>y.id===id);if(!x||q.c[id]||(q.p[id]||0)<x.n)return;q.c[id]=1;const a=App.acc,s=shOf(a);a.money+=x.m;a.gems=(a.gems||0)+x.g;s.f+=x.f;persist();renderTop();toast('รับรางวัลภารกิจคริสมาสต์ +❄️'+x.f+' · '+fmt(x.m)+' · 💎'+x.g);render();},
  qclaim(id){const q=qEnsure(),x=QPOOL.find(y=>y.id===id);if(!x||q.c[id]||(q.p[id]||0)<x.n)return;q.c[id]=1;const a=App.acc;a.money+=x.m;a.gems=(a.gems||0)+x.g;persist();renderTop();toast('รับรางวัลภารกิจแล้ว +'+fmt(x.m)+(x.g?' · 💎'+x.g:''));render();},
  bossroom(k){go('room');roomHost(undefined,k);},
  async wbclaim(){const w=App.wb;if(!w||!w.ok||w.tot<WB_MAX||!(w.dm>0)||w.cl)return;
