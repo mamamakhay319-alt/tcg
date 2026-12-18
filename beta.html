@@ -116,7 +116,7 @@ label.f{display:grid;gap:5px;font-size:14.5px;color:var(--mut)}
 .rates{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
 .rates td{padding:3px 0;border-bottom:1px dashed var(--line)}.rates td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--rc)}
-#gifland{position:fixed;left:0;right:0;top:36%;z-index:9999;pointer-events:none;display:flex;justify-content:center;padding:14px 0;background:linear-gradient(90deg,#0000,#000e 14%,#000e 86%,#0000);animation:cutband .22s ease-out both}#gifland img.sq{width:min(56vw,300px);aspect-ratio:1/1;object-fit:contain}#gifland.out{opacity:0;transition:opacity .3s}#gifland img{width:min(68vw,400px);aspect-ratio:500/281;object-fit:cover;display:block;animation:cutpop .38s cubic-bezier(.2,1.4,.4,1) .08s both}@keyframes cutband{0%{transform:scaleY(.05);opacity:0}100%{transform:none;opacity:1}}@keyframes cutpop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+#gifland{position:fixed;left:0;right:0;top:36%;z-index:9999;pointer-events:none;display:flex;justify-content:center;padding:14px 0;background:linear-gradient(90deg,#0000,#000e 14%,#000e 86%,#0000);animation:cutband .22s ease-out both}body.xmas .xsg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.xsc{aspect-ratio:1/1;border-radius:14px;border:2px solid #f2c14e;background:radial-gradient(circle,#3a5a2a,#16301f);font-size:46px;color:#ffd66b;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}.xsc:disabled{opacity:.4}.xsc.open{font-size:12px;line-height:1.35;border-color:#5a8a6a;background:#10261a;color:#e9f6ee;cursor:default;padding:4px}.xsc:active:not(:disabled){transform:scale(.94)}.xsg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#gifland img.sq{width:min(56vw,300px);aspect-ratio:1/1;object-fit:contain}#gifland.out{opacity:0;transition:opacity .3s}#gifland img{width:min(68vw,400px);aspect-ratio:500/281;object-fit:cover;display:block;animation:cutpop .38s cubic-bezier(.2,1.4,.4,1) .08s both}@keyframes cutband{0%{transform:scaleY(.05);opacity:0}100%{transform:none;opacity:1}}@keyframes cutpop{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
 #haki{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at center,#2a0000cc 0%,#000000e6 75%);animation:hkin .25s ease-out both}
 #haki.hk-hold{pointer-events:auto;cursor:pointer}
 #haki canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -1474,7 +1474,7 @@ function xmasOn(){const n=Date.now();return xmasPrev()||(XMAS_BETA_EARLY&&n<=XMA
 function xmasSnow(){try{return localStorage.getItem('xmassnow')!=='0'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){return true;}}
 function xmasLeft(){const T=Date.now()<XMAS_START?XMAS_START:XMAS_END;let s=Math.max(0,Math.floor((T-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);return {d,h,m,s:s%60,ms:T-Date.now()};}
 function xmasBannerH(){if(!xmasOn())return '';const pre=Date.now()<XMAS_START;
- return '<div class="xban"><div class="xt">🎄 อีเวนต์คริสมาสต์ 🎁</div><div class="xs">'+(pre?'เริ่ม 22 ธ.ค. · ':'')+'สิ้นสุด 31 ธ.ค. เวลา 23:59 น.</div><div class="xc" id="xcd">…</div><div class="xg">🎁 สิ้นสุดอีเวนต์ มีของขวัญชิ้นใหญ่แจกผู้เล่นทุกคน</div><button class="xsn" data-act="shardsopen">🛍️ ร้านคริสมาส</button> <button class="xsn" data-act="xsnow">'+(xmasSnow()?'❄️ ปิดหิมะ':'❄️ เปิดหิมะ')+'</button></div>';}
+ return '<div class="xban"><div class="xt">🎄 อีเวนต์คริสมาสต์ 🎁</div><div class="xs">'+(pre?'เริ่ม 22 ธ.ค. · ':'')+'สิ้นสุด 31 ธ.ค. เวลา 23:59 น.</div><div class="xc" id="xcd">…</div><div class="xg">🎁 สิ้นสุดอีเวนต์ มีของขวัญชิ้นใหญ่แจกผู้เล่นทุกคน</div><button class="xsn" data-act="starsopen">⭐ ทุบดาว</button> <button class="xsn" data-act="shardsopen">🛍️ ร้านคริสมาส</button> <button class="xsn" data-act="xsnow">'+(xmasSnow()?'❄️ ปิดหิมะ':'❄️ เปิดหิมะ')+'</button></div>';}
 function xmasTick(){const e=document.getElementById('xcd');if(!e)return;const t=xmasLeft();e.textContent=t.ms<=0?'อีเวนต์จบแล้ว':(Date.now()<XMAS_START?'เริ่มในอีก ':'เหลืออีก ')+t.d+' วัน '+String(t.h).padStart(2,'0')+':'+String(t.m).padStart(2,'0')+':'+String(t.s).padStart(2,'0');}
 function xmasApply(){const on=xmasOn(),b=document.body;if(!b)return;b.classList.toggle('xmas',on);
  let sf=document.getElementById('snowf');
@@ -2099,10 +2099,10 @@ function xqEnsure(){const a=App.acc,d=dayKey();if(a.xq&&a.xq.d===d&&Array.isArra
  while(l.length<3&&pool.length){h=(Math.imul(h,1103515245)+12345)>>>0;const x=pool[(h>>>8)%pool.length];l.push(x.id);pool=pool.filter(y=>y.t!==x.t);}
  a.xq={d,l,p:{},c:{}};return a.xq;}
 function qAdd(t,n){try{if(xmasOn()){const q=xqEnsure();XQPOOL.forEach(x=>{if(x.t===t&&q.l.indexOf(x.id)>=0)q.p[x.id]=Math.min(x.n,(q.p[x.id]||0)+(n||1));});}}catch(e){}try{const q=qEnsure();QPOOL.forEach(x=>{if(x.t===t&&q.l.indexOf(x.id)>=0)q.p[x.id]=Math.min(x.n,(q.p[x.id]||0)+(n||1));});}catch(e){}}
-function gameEnd(won,kind){try{const a=App.acc,u=G&&G.used;a.cs=a.cs||{};
+function gameEnd(won,kind,ex){try{const a=App.acc,u=G&&G.used;a.cs=a.cs||{};
  if(u)Object.keys(u).forEach(id=>{if(!CARDS[id])return;const r=a.cs[id]=a.cs[id]||[0,0];r[0]++;if(won)r[1]++;});
  if(G)G.used=null;a.tg=(a.tg||0)+1;if(won)a.tw=(a.tw||0)+1;
- qAdd('play');if(kind==='ai'&&won)qAdd('winai');if(kind==='pvp'&&won)qAdd('winpvp');if(kind==='boss'||kind==='wboss')qAdd('boss');if(kind==='wboss')qAdd('wboss');persist();}catch(e){}}
+ qAdd('play');if(kind==='ai'&&won)qAdd('winai');if(kind==='pvp'&&won)qAdd('winpvp');if(kind==='boss'||kind==='wboss')qAdd('boss');if(kind==='wboss')qAdd('wboss');hmDrop(kind,won,ex);persist();}catch(e){}}
 function xquestH(){if(!xmasOn())return '';const q=xqEnsure();
  return '<div class="sechd">🎄 ภารกิจคริสมาสต์ <span class="muted" style="font-size:12px;font-weight:400">รีเซ็ตเที่ยงคืน · แยกจากภารกิจประจำวัน</span></div><div class="qs">'+q.l.map(id=>{const x=XQPOOL.find(y=>y.id===id),p=q.p[id]||0,done=p>=x.n,cl=q.c[id];
   return '<div class="q'+(cl?' cl':'')+'"><div class="qt"><b>'+x.tx+'</b><small>รางวัล ❄️'+x.f+' + '+fmt(x.m)+' + 💎'+x.g+'</small><div class="qb"><i style="width:'+(p/x.n*100)+'%"></i></div></div>'+
@@ -2302,7 +2302,7 @@ function checkOver(){
   else{App.es=null;body='<div class="big-t lose">จบรอบที่ด่าน '+st+'</div><div class="muted">ผ่านไปแล้ว '+(st-1)+' ด่าน · สถิติสูงสุด '+(a.eb|0)+'</div><button class="btn pri" data-act="endlessopen">กลับหน้าโหมดไม่จำกัด</button>';}
   openModal('<div class="over stack" style="text-align:center">'+body+'</div>');return;}
  if(G.practice){const w=V.over.winner===G.me;gameEnd(w,'practice');openModal('<div class="over stack" style="text-align:center"><div class="big-t '+(w?'win':'lose')+'">'+(w?'ชนะเด็คนี้ได้!':'แพ้ในการฝึก')+'</div><div class="muted">'+esc(V.over.reason||'')+'</div><div class="muted" style="font-size:13px">โหมดฝึกซ้อมไม่ได้รางวัลและไม่นับสถิติชนะ/แพ้</div><button class="btn pri" data-act="practiceopen">กลับหน้าฝึกซ้อม</button></div>');return;}
- const won=V.over.winner===G.me,a=App.acc;let reward=0;gameEnd(won,G.mode==='ai'?'ai':'pvp');
+ const won=V.over.winner===G.me,a=App.acc;let reward=0;gameEnd(won,G.mode==='ai'?'ai':'pvp',{lv:G.level,ev:!!G.event});
  try{const gk=(V.p[V.me]&&V.p[V.me].gk)||{};if(G.mode==='host'||G.mode==='guest'||(G.mode==='ai'&&G.level==='xtreme')){Object.keys(gk).forEach(id=>{if(gk[id]>0){a.kc=a.kc||{};a.kc[id]=(a.kc[id]||0)+gk[id];}});}}catch(e){}
  const nc=(G.mode==='ai'&&(G.event||['easy','normal','hard'].indexOf(G.level)>=0))||(G.S&&G.S.k>1);
  if(G.mode==='ai'){if(won){reward=G.event?EVENT_REWARD:AI_REWARD[G.level];if(!nc)a.wins++;}else if(!nc)a.losses++;}
@@ -2988,6 +2988,52 @@ VIEWS.admin=function(){
   '<div class="err" id="ad-msg" role="status"></div></form><div style="margin-top:12px"><button class="btn" data-act="account">กลับ</button></div></section>';
 };
 ACTIONS.adload=function(){loadPlayers();};
+
+// ===== กิจกรรมทุบดาว (ค้อน 🔨 ทุบดาว 3x3 รีเซ็ต 5 ชม. หลังทุบหมด) =====
+const XS_PRIZES=[{k:'m',v:25000},{k:'m',v:50000},{k:'m',v:75000},{k:'m',v:100000},{k:'g',v:75},{k:'g',v:100},{k:'g',v:200},{k:'f',v:200},{k:'c',v:0}];
+const XS_RESET=5*3600*1000,XS_SHINY=0.0001;
+function xsLabel(p){return p.k==='m'?'💰 เงิน '+fmt(p.v):p.k==='g'?'💎 เพชร '+p.v:p.k==='f'?'❄️ เกร็ดหิมะ '+p.v:'🃏 สุ่มการ์ดอีปิคขึ้นไป';}
+function xsEnsure(){const a=App.acc;let b=a.ss;const now=Date.now();
+ if(!b||!Array.isArray(b.b)||b.b.length!==9||!Array.isArray(b.o)||(b.o.every(x=>x)&&now-(b.t||0)>=XS_RESET)){
+  const ord=[0,1,2,3,4,5,6,7,8];for(let i=8;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=ord[i];ord[i]=ord[j];ord[j]=t;}
+  b=a.ss={b:ord,o:[0,0,0,0,0,0,0,0,0],t:0,r:[]};}
+ return b;}
+function xsEpicPool(){const L=[];['epic','regen','ranger'].forEach(r=>{(POOL[r]||[]).forEach(id=>{if(!CARDS[id].shop)L.push(id);});});return L;}
+function hmDrop(kind,won,ex){try{if(!xmasOn())return 0;ex=ex||{};let n=0;
+ if(kind==='wboss')n=2;
+ else if(kind==='boss')n=Math.random()<0.5?1:0;
+ else if(kind==='ai'&&won){const p=ex.ev?0.3:(ex.lv==='nightmare'?0.25:ex.lv==='xtreme'?0.5:0);n=Math.random()<p?1:0;}
+ else if(kind==='pvp'&&won)n=Math.random()<0.25?1:0;
+ if(n>0){const a=App.acc;a.hm=(a.hm|0)+n;App.hmGot=n;try{toast('ได้ค้อน 🔨 ×'+n);}catch(e){}}
+ return n;}catch(e){return 0;}}
+function xsH(){const a=App.acc;if(!xmasOn())return '<section class="sec"><h2>⭐ ทุบดาว</h2><p class="sub">กิจกรรมนี้ยังไม่เปิด</p></section>';
+ const b=xsEnsure(),now=Date.now(),all=b.o.every(x=>x);
+ let h='<section class="sec" style="max-width:480px"><h2>⭐ ทุบดาว</h2><p class="sub">ใช้ค้อน 🔨 ทุบดาว 1 ดวงต่อค้อน 1 อัน · ทุบครบ 9 ดวงแล้วกระดานใหม่จะมาใน 5 ชั่วโมง</p>'+
+ '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div>🔨 ค้อนที่มี <b>'+fmt(a.hm|0)+'</b></div><div class="muted" style="font-size:12px" id="xst">'+(all?'กระดานใหม่ในอีก …':'')+'</div></div>'+
+ '<div class="xsg">'+b.b.map((pi,i)=>{const op=b.o[i];return op?'<div class="xsc open"><span>'+((b.r&&b.r[i])?esc(b.r[i]):xsLabel(XS_PRIZES[pi])).replace(' ','<br>')+'</span></div>':'<button class="xsc" data-act="xsmash" data-a="'+i+'"'+(all?' disabled':'')+'>⭐</button>';}).join('')+'</div>'+
+ '<div class="panel" style="margin-top:12px"><b>ของรางวัลบนกระดานนี้</b><div style="font-size:13px;margin-top:6px;line-height:1.7">'+XS_PRIZES.map((p,k)=>{const got=b.b.some((pi,i)=>pi===k&&b.o[i]);return '<div style="'+(got?'opacity:.45;text-decoration:line-through':'')+'">'+xsLabel(p)+(k===8?' <span class="muted">(ไชนี่ 0.01%)</span>':'')+'</div>';}).join('')+'</div></div>'+
+ '<div class="panel" style="margin-top:10px"><b>🔨 ค้อนได้จากไหน</b><div class="muted" style="font-size:13px;line-height:1.7">บอสโลก 2 อัน (ทุกครั้งที่สู้จบ) · บอสธรรมดา 50% · อีเวนต์ ×2 ชนะ 30% · เล่นกับเพื่อน/ออนไลน์ชนะ 25% · AI ฝันร้ายชนะ 25% · AI ฝันเปียกชนะ 50%</div></div></section>';
+ return h;}
+VIEWS.stars=xsH;
+ACTIONS.starsopen=function(){if(!xmasOn())return;xsEnsure();persist();go('stars');};
+ACTIONS.xsmash=async function(v){const i=+v;if(App.xsBusy||!xmasOn())return;const a=App.acc,b=xsEnsure();
+ if(!(i>=0&&i<9)||b.o[i]||(a.hm|0)<1||b.o.every(x=>x)){if((a.hm|0)<1)toast('ไม่มีค้อน 🔨');return;}
+ App.xsBusy=1;try{const pk=XS_PRIZES[b.b[i]];let card=null,rsh=null,rn=0;
+  if(pk.k==='c'){if(Math.random()<XS_SHINY){const r=await codeRoll({rndShiny:1});if(r.rsh){if(isSer(r.rsh.id)&&!r.rn){toast('ขอเลขการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง (ค้อนยังไม่ถูกใช้)');return;}rsh=r.rsh;rn=r.rn|0;}}
+   if(!rsh){const L=xsEpicPool();card=L[Math.floor(Math.random()*L.length)];}}
+  a.hm=(a.hm|0)-1;b.o[i]=1;let msg;
+  if(pk.k==='m'){a.money+=pk.v;msg='💰 เงิน '+fmt(pk.v);}
+  else if(pk.k==='g'){a.gems=(a.gems||0)+pk.v;msg='💎 เพชร '+pk.v;}
+  else if(pk.k==='f'){shOf(a).f+=pk.v;msg='❄️ เกร็ดหิมะ '+pk.v;}
+  else if(rsh){a.cards[rsh.id]=(a.cards[rsh.id]||0)+1;if(isSer(rsh.id))addSn(a,rsh.id,rn);msg='✨ '+rsh.name+' ไชนี่!';}
+  else{a.cards[card]=(a.cards[card]||0)+1;msg='🃏 '+CARDS[card].name+' ('+RARN[CARDS[card].rar]+')';}
+  b.r=Array.isArray(b.r)?b.r:[];b.r[i]=msg;
+  if(b.o.every(x=>x))b.t=Date.now();
+  persist();renderTop();toast('ทุบดาวได้ '+msg);render();
+  if(rsh){try{hakiFx(Object.assign({card:rsh.id},fxOf(rsh.id)));}catch(e){}}
+ }finally{App.xsBusy=0;}};
+setInterval(function(){try{if(App.view!=='stars'||!App.acc)return;const b=App.acc.ss;if(!b)return;
+ if(b.o.every(x=>x)){const left=XS_RESET-(Date.now()-(b.t||0));if(left<=0){render();return;}const e=document.getElementById('xst');if(e){const s=Math.floor(left/1000);e.textContent='กระดานใหม่ในอีก '+Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}}}catch(e){}},1000);
 async function codeRoll(c){const sn={};
  if(c.cards)for(const k in c.cards){if(!CARDS[k]||!(c.cards[k]>0)||!isSer(k))continue;sn[k]=[];for(let q=0;q<c.cards[k];q++){const n=await serialNext(k);sn[k].push(Number.isInteger(n)&&n>0?n:0);}}
  let rsh=null,rn=0;if(c.rndShiny){const L=SEC_S.filter(x=>!(x.pack&&GACHA[x.pack]&&(GACHA[x.pack].lim||GACHA[x.pack].off)));if(L.length){rsh=L[Math.floor(Math.random()*L.length)];if(isSer(rsh.id)){const n=await serialNext(rsh.id);rn=Number.isInteger(n)&&n>0?n:0;}}}
