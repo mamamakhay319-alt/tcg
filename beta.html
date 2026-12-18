@@ -58,6 +58,7 @@ label.f{display:grid;gap:5px;font-size:14.5px;color:var(--mut)}
 .t-champ1,.t-champ2,.t-champ3{background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:900;letter-spacing:.02em}
 .t-champ1{background-image:linear-gradient(100deg,#fff6c9,#ffcf3a 22%,#ff8a3a 42%,#ffe27a 60%,#fff 76%,#ffcf3a);animation:tsh 3.5s linear infinite,tglow 2.4s ease-in-out infinite}
 .t-champ2{background-image:linear-gradient(100deg,#eef6ff,#aeb9c6 28%,#7fe3ff 50%,#fff 70%,#c3ccd6);animation:tsh 4.5s linear infinite;filter:drop-shadow(0 0 4px #9fdcff77)}
+.t-ice{background:linear-gradient(100deg,#e8f8ff,#7fd0ff 40%,#d2f0ff 65%,#9fdcff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:tsh 6s linear infinite;filter:drop-shadow(0 0 4px #7fd0ff99);font-weight:800}
 .t-champ3{background-image:linear-gradient(100deg,#ffd2a1,#d98443 35%,#ffbf80 60%,#c26d2e);animation:tsh 6s linear infinite;filter:drop-shadow(0 0 3px #e8995a66)}
 .t-champ1::before{content:"👑 ";-webkit-text-fill-color:initial}.t-champ2::before{content:"✦ ";-webkit-text-fill-color:#cfeaff}.t-champ3::before{content:"✧ ";-webkit-text-fill-color:#ffbf80}
 .tc-c1{border:1px solid #ffcf3a!important;box-shadow:0 0 20px #ffb30044,inset 0 0 26px #ffb3001c}.tc-c2{border:1px solid #9fdcff!important;box-shadow:0 0 16px #7fd0ff33,inset 0 0 20px #9fdcff14}.tc-c3{border:1px solid #d98443!important;box-shadow:0 0 12px #d9844333}
@@ -338,7 +339,7 @@ PASSIVES.emp={id:'emp',name:'จักรพรรดิร้าย',price:200,
 const EMPM={a:1.1,h:1.2,d:1.1};
 function pm(P,x,k){return P&&P.pas==='emp'?Math.round(x*(EMPM[k]||1.15)):x;}
 function mhp(P){return MAXHP-(P&&P.pas==='rich'?2:0);}
-const TFX={c1:{m:0.5,a:0.1},c2:{m:0.25,a:0.05},c3:{m:0.25,a:0}};
+const TFX={c1:{m:0.5,a:0.1},c2:{m:0.25,a:0.05},c3:{m:0.25,a:0},ice:{m:0,a:0.05}};
 let shopRemote=async()=>null;
 const MAXHP=6,MAXE=10,HANDMAX=8,MINDECK=15,MAXDECK=50,MAXRANGER=3,MAXCOPY=5,MAXCOPY_TERR=3;
 function maxCopy(c){return c.maxDeck||(c.type==='terr'?MAXCOPY_TERR:MAXCOPY);}
@@ -559,6 +560,7 @@ const TITLES=[{id:'shiny',name:'Shiny Master',cls:'rainbow',how:'เก็บก
 const RB=[['w','ชนะมากสุด',['Grand Champion','Warlord','Veteran','Challenger','Contender']],['r','อัตราชนะ',['Untouchable','Sharpshooter','Strategist','Tactician','Duelist']],['m','เงินสะสม',['Billionaire','Tycoon','Magnate','Merchant','Gold Hoarder']],['l','แพ้มากสุด',['Unbreakable','Resilient','Tenacious','Persistent',"Fighter's Heart"]]];
 const RCLS=['t-gold','t-silver','t-bronze','t-blue','t-green'];
 [['c1','ผู้อยู่เหนือกว่า','t-champ1','ได้รับเงินจากเกมเพิ่ม 50% และ ATK การ์ด +10%'],['c2','แชมป์อันดับสอง','t-champ2','ได้รับเงินจากเกมเพิ่ม 25% และ ATK การ์ด +5%'],['c3','แชมป์อันดับ 3','t-champ3','ได้รับเงินจากเกมเพิ่ม 25%']].forEach(t=>TITLES.push({id:t[0],name:t[1],cls:t[2],grant:true,how:'ได้รับจากการแข่งขันเกมการ์ดชิงเงินรางวัล วันที่ 22 พ.ย. 2026 (แอดมินเป็นผู้มอบให้) · ความสามารถฉายา: '+t[3],prog:a=>[(a.gt||[]).indexOf(t[0])>=0?1:0,1]}));
+TITLES.push({id:'ice',name:'Ice Hunters',cls:'t-ice',grant:true,noAnn:true,how:'ได้รับจากของขวัญใหญ่อีเวนต์คริสมาสต์ 2026 · ความสามารถฉายา: ATK การ์ด +5%',prog:a=>[(a.gt||[]).indexOf('ice')>=0?1:0,1]});
 RB.forEach(b=>b[2].forEach((nm,i)=>TITLES.push({id:b[0]+(i+1),name:nm,cls:RCLS[i],how:'ติดอันดับ '+(i+1)+' ของ "'+b[1]+'" (อัปเดตทุก 2 วัน)',board:b[0],rank:i+1,prog:()=>[(App.lbPos&&App.lbPos[b[0]])===i+1?1:0,1]})));
 function titleOk(a,t){const p=t.prog(a);return p[0]>=p[1]&&p[1]>0;}
 function titleOf(a){const t=TITLES.find(x=>x.id===(a&&a.title));return t&&titleOk(a,t)?t:null;}
@@ -573,7 +575,7 @@ function snMerge(m){if(m&&typeof m==='object')for(const n in m)if(n!==App.acc.na
 function snOf(n,id){if(!isSer(id))return null;if(App.acc&&n===App.acc.name)return topSn(App.acc,id);const r=SNR[n];return r&&r[id]!=null?r[id]:null;}
 function tiMerge(m){if(m&&typeof m==='object')for(const n in m)if(n!==App.acc.name)tiSet(String(n).slice(0,16),m[n]);}
 function nameH(n){const id=n===App.acc.name?(titleOf(App.acc)||{}).id:TI[n],t=TITLES.find(x=>x.id===id);return esc(n)+(t?' <span class="'+t.cls+'" style="font-size:12px">'+esc(t.name)+'</span>':'');}
-function titleAnn(){if(!G||G.ann||!G.V||!G.V.p)return;G.ann=1;const L=[];G.V.p.forEach(P=>{const n=P&&P.name;if(!n||n===App.acc.name)return;const t=TITLES.find(x=>x.grant&&x.id===TI[n]);if(t&&!L.some(y=>y.n===n))L.push({n,t});});if(!L.length)return;
+function titleAnn(){if(!G||G.ann||!G.V||!G.V.p)return;G.ann=1;const L=[];G.V.p.forEach(P=>{const n=P&&P.name;if(!n||n===App.acc.name)return;const t=TITLES.find(x=>x.grant&&!x.noAnn&&x.id===TI[n]);if(t&&!L.some(y=>y.n===n))L.push({n,t});});if(!L.length)return;
  const old=document.getElementById('tann');if(old)old.remove();const el=document.createElement('div');el.id='tann';
  el.innerHTML=L.slice(0,2).map(x=>'<div class="ta ta'+x.t.id.slice(1)+'" style="margin-bottom:6px"><small>คุณได้พบกับผู้ถือฉายาแชมป์</small><span class="tn '+x.t.cls+'">'+esc(x.t.name)+'</span><span class="pn">'+esc(x.n)+'</span></div>').join('');
  document.body.appendChild(el);try{navigator.vibrate&&navigator.vibrate([60,40,120]);}catch(e){}setTimeout(()=>{if(el.parentNode)el.remove();},5000);}
@@ -1177,7 +1179,7 @@ function applyGift(g){const a=App.acc,got=[];if(!a||!g)return got;App.lastAct='g
  if(typeof g.title==='string'){const t=TITLES.find(x=>x.grant&&x.id===g.title);if(t){a.gt=a.gt||[];if(a.gt.indexOf(t.id)<0)a.gt.push(t.id);got.push('ฉายา '+t.name);}}
  if(typeof g.untitle==='string'){const t=TITLES.find(x=>x.grant&&x.id===g.untitle);if(t&&a.gt){a.gt=a.gt.filter(x=>x!==t.id);got.push('ถอนฉายา '+t.name);}}
  return got;}
-async function afterAuth(){audInit();
+async function afterAuth(){audInit();xgLogin();
  stopGifts();const uid=App.id;if(!uid||!fbDb)return;
  serialNext=async function(id){const r=fbDb.ref('serials/'+id);try{await r.once('value');}catch(e){}
   const t=await r.transaction(v=>(typeof v==='number'&&v>=0?v:0)+1);if(!t||!t.committed)throw new Error('serial');const n=t.snapshot.val();if(!Number.isInteger(n)||n<1)throw new Error('serial');return n;};
@@ -1474,7 +1476,7 @@ function xmasOn(){const n=Date.now();return xmasPrev()||(XMAS_BETA_EARLY&&n<=XMA
 function xmasSnow(){try{return localStorage.getItem('xmassnow')!=='0'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}catch(e){return true;}}
 function xmasLeft(){const T=Date.now()<XMAS_START?XMAS_START:XMAS_END;let s=Math.max(0,Math.floor((T-Date.now())/1000));const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);return {d,h,m,s:s%60,ms:T-Date.now()};}
 function xmasBannerH(){if(!xmasOn())return '';const pre=Date.now()<XMAS_START;
- return '<div class="xban"><div class="xt">🎄 อีเวนต์คริสมาสต์ 🎁</div><div class="xs">'+(pre?'เริ่ม 22 ธ.ค. · ':'')+'สิ้นสุด 31 ธ.ค. เวลา 23:59 น.</div><div class="xc" id="xcd">…</div><div class="xg">🎁 สิ้นสุดอีเวนต์ มีของขวัญชิ้นใหญ่แจกผู้เล่นทุกคน</div><button class="xsn" data-act="starsopen">⭐ ทุบดาว</button> <button class="xsn" data-act="shardsopen">🛍️ ร้านคริสมาส</button> <button class="xsn" data-act="xsnow">'+(xmasSnow()?'❄️ ปิดหิมะ':'❄️ เปิดหิมะ')+'</button></div>';}
+ return '<div class="xban"><div class="xt">🎄 อีเวนต์คริสมาสต์ 🎁</div><div class="xs">'+(pre?'เริ่ม 22 ธ.ค. · ':'')+'สิ้นสุด 31 ธ.ค. เวลา 23:59 น.</div><div class="xc" id="xcd">…</div><div class="xg">🎁 หลังจบอีเวนต์ รับของขวัญใหญ่ได้ถึง 4 ม.ค. (ล็อกอินช่วงอีเวนต์เพื่อรับสิทธิ์)</div><button class="xsn" data-act="bigopen">🎁 ของขวัญใหญ่</button> <button class="xsn" data-act="starsopen">⭐ ทุบดาว</button> <button class="xsn" data-act="shardsopen">🛍️ ร้านคริสมาส</button> <button class="xsn" data-act="xsnow">'+(xmasSnow()?'❄️ ปิดหิมะ':'❄️ เปิดหิมะ')+'</button></div>';}
 function xmasTick(){const e=document.getElementById('xcd');if(!e)return;const t=xmasLeft();e.textContent=t.ms<=0?'อีเวนต์จบแล้ว':(Date.now()<XMAS_START?'เริ่มในอีก ':'เหลืออีก ')+t.d+' วัน '+String(t.h).padStart(2,'0')+':'+String(t.m).padStart(2,'0')+':'+String(t.s).padStart(2,'0');}
 function xmasApply(){const on=xmasOn(),b=document.body;if(!b)return;b.classList.toggle('xmas',on);
  let sf=document.getElementById('snowf');
@@ -1603,7 +1605,7 @@ const VIEWS={
  home(){
   if(hasDB()&&App.lbBoot!==App.id){App.lbBoot=App.id;lbBoot();}
   const a=App.acc,d=activeDeck(),dc=d?deckCheck(d.cards,a.cards):'ยังไม่มีเด็ค';
-   return '<section class="sec">'+xmasBannerH()+'<div class="hello"><h2>สวัสดี '+esc(a.name)+titleH(a)+'</h2><span class="chip">ชนะ <b>'+a.wins+'</b> แพ้ <b>'+a.losses+'</b></span></div>'+
+   return '<section class="sec">'+xmasBannerH()+xgHomeH()+'<div class="hello"><h2>สวัสดี '+esc(a.name)+titleH(a)+'</h2><span class="chip">ชนะ <b>'+a.wins+'</b> แพ้ <b>'+a.losses+'</b></span></div>'+
    (dc?'<p class="err">เด็คที่ใช้อยู่ยังเล่นไม่ได้: '+esc(dc)+'</p>':'')+
    '<div class="sechd">⚔️ เลือกโหมดเล่น</div><div class="modes">'+
    '<button class="mode wide boss" data-act="bossopen"><i>👹</i><div><h3>โหมดบอส</h3><p>ท้าบอส Gem ST-7 · บอสโลก · ชวนเพื่อนตีได้</p></div></button>'+
@@ -2117,7 +2119,7 @@ async function wbParts(e){let ok=true;
  if(e.m){try{await fbDb.ref('wboss/'+e.pid+'/dm/'+App.id).transaction(c=>Math.min(1000000,(+c||0)+e.d));e.m=0;}catch(x){ok=false;}}
  if(ok){try{await fbDb.ref('wboss/'+e.pid+'/nm/'+App.id).set(String(App.acc.name||'').slice(0,16));}catch(x){}}
  return ok;}
-async function wbSubmit(pid,dmg,host){
+async function wbSubmit(pid,dmg,host){xgAdd('w',Math.max(0,Math.trunc(dmg)));persist();
  const e={pid,d:Math.max(0,Math.trunc(dmg)),t:host?1:0,m:1};
  if(await wbParts(e))return;
  const a=App.acc;a.wq=Array.isArray(a.wq)?a.wq:[];a.wq.push(e);if(a.wq.length>30)a.wq.shift();persist();
@@ -2977,7 +2979,7 @@ VIEWS.admin=function(){
  const who='<label class="f">ผู้รับ<select id="ad-who"><option value="'+esc(App.id)+'">ตัวฉันเอง</option>'+P.filter(p=>p.uid!==App.id).map(p=>'<option value="'+esc(p.uid)+'">'+esc(p.name)+' (เงิน '+fmt(p.money)+' · 💎'+fmt(p.gems||0)+')</option>').join('')+'</select></label>';
  const cs=Object.values(CARDS).sort((a,b)=>(RO[a.rar]||0)-(RO[b.rar]||0)||a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+' · '+RARN[c.rar]+'</option>').join('');
  return '<section class="sec" style="max-width:440px"><h2>เครื่องมือแอดมิน</h2><p class="sub">ใช้ได้เฉพาะบัญชีของคุณ ของที่เสกให้ผู้เล่นคนอื่นจะเข้าบัญชีเขาตอนเขาเปิดเกม</p>'+
-  '<button class="btn pri" data-act="admcodesopen" style="margin-bottom:8px">🎟️ สร้าง/จัดการโค้ดรางวัล</button> <button class="btn pri" data-act="auditopen" style="margin-bottom:8px">🕵️ ตรวจสอบผู้เล่น</button>'+
+  '<button class="btn pri" data-act="admcodesopen" style="margin-bottom:8px">🎟️ สร้าง/จัดการโค้ดรางวัล</button> <button class="btn pri" data-act="bigadmopen" style="margin-bottom:8px">🎁 ผู้รับของขวัญใหญ่</button> <button class="btn pri" data-act="auditopen" style="margin-bottom:8px">🕵️ ตรวจสอบผู้เล่น</button>'+
   '<button class="btn" data-act="adload">โหลดรายชื่อผู้เล่น ('+P.length+' คน)</button>'+
   '<form data-form="adm" class="stack panel" style="margin-top:12px">'+who+
   '<label class="f">จำนวนเงิน (ใส่ติดลบเพื่อหักเงิน)<input id="ad-money" type="number" inputmode="numeric" placeholder="เช่น 100000"></label><button class="btn pri" type="submit" data-kind="money">เสกเงิน</button>'+
@@ -3027,7 +3029,7 @@ ACTIONS.xsmash=async function(v){const i=+v;if(App.xsBusy||!xmasOn())return;cons
   else if(pk.k==='f'){shOf(a).f+=pk.v;msg='❄️ เกร็ดหิมะ '+pk.v;}
   else if(rsh){a.cards[rsh.id]=(a.cards[rsh.id]||0)+1;if(isSer(rsh.id))addSn(a,rsh.id,rn);msg='✨ '+rsh.name+' ไชนี่!';}
   else{a.cards[card]=(a.cards[card]||0)+1;msg='🃏 '+CARDS[card].name+' ('+RARN[CARDS[card].rar]+')';}
-  b.r=Array.isArray(b.r)?b.r:[];b.r[i]=msg;
+  xgAdd('s',1);b.r=Array.isArray(b.r)?b.r:[];b.r[i]=msg;
   if(b.o.every(x=>x))b.t=Date.now();
   persist();renderTop();toast('ทุบดาวได้ '+msg);render();
   if(rsh){try{hakiFx(Object.assign({card:rsh.id},fxOf(rsh.id)));}catch(e){}}
@@ -3046,7 +3048,7 @@ async function audCheck(){try{const a=App.acc;if(!a||!fbDb||!App.id)return;
  const ago=App.lastActT?Math.round((Date.now()-App.lastActT)/1000):-1;
  const e={t:Date.now(),k:String(App.lastAct||'-').slice(0,30),v:String(App.view||'').slice(0,16),ago:Math.min(ago,99999),m:Math.max(0,d.m),g:Math.max(0,d.g),f:Math.max(0,d.f),c:Math.max(0,d.c),h:Math.max(0,d.h),nm:String(a.name||'').slice(0,16)};
  await fbDb.ref('audit/'+App.id).push(e);}catch(x){}}
-function audFlag(e){const big=e.m>=AUD_BIG.m||e.g>=AUD_BIG.g||e.f>=AUD_BIG.f||e.c>=AUD_BIG.c||e.h>=AUD_BIG.h;const idle=e.ago<0||(e.ago>30&&e.v!=='game');return big?'big':idle?'idle':'';}
+function audFlag(e){if(e.k==='xgclaim'&&e.ago>=0&&e.ago<120)return '';const big=e.m>=AUD_BIG.m||e.g>=AUD_BIG.g||e.f>=AUD_BIG.f||e.c>=AUD_BIG.c||e.h>=AUD_BIG.h;const idle=e.ago<0||(e.ago>30&&e.v!=='game');return big?'big':idle?'idle':'';}
 async function loadAudit(){App.aud2=null;render();try{const [A,L]=await Promise.all([fbDb.ref('accounts').once('value'),fbDb.ref('audit').once('value')]);
  const P=[];A.forEach(c=>{try{const d=JSON.parse(c.val().json),s=d.sh||{};let cn=0;Object.keys(d.cards||{}).forEach(k=>{cn+=(d.cards[k]|0);});P.push({uid:c.key,name:d.name||'?',money:d.money|0,gems:d.gems|0,f:s.f|0,cards:cn,tg:d.tg|0,tw:d.tw|0,wins:d.wins|0});}catch(e){}});
  const E=[];const lv=L.val()||{};Object.keys(lv).forEach(u=>{const o=lv[u]||{};Object.keys(o).forEach(id=>{const e=o[id];if(e&&typeof e==='object')E.push(Object.assign({u,id},e));});});E.sort((a,b)=>(b.t|0)-(a.t|0));
@@ -3070,6 +3072,65 @@ VIEWS.audit=function(){
 ACTIONS.auditopen=function(){go('audit');loadAudit();};
 ACTIONS.audsort=function(k){App.audSort=k;render();};
 ACTIONS.audclear=async function(){if(window._acArm!==1){window._acArm=1;setTimeout(()=>{window._acArm=0;},6000);toast('กดอีกครั้งเพื่อยืนยันการล้างบันทึก');return;}window._acArm=0;try{await fbDb.ref('audit').remove();toast('ล้างบันทึกแล้ว');loadAudit();}catch(e){toast('ล้างไม่สำเร็จ');}};
+
+// ===== ของขวัญใหญ่ปิดอีเวนต์คริสมาสต์ (รับได้หลัง 31 ธ.ค. 23:59 ถึง 4 ม.ค.) =====
+const XG_CARD=null; // การ์ดที่แจกทุกคนในของขวัญใหญ่ — ใส่ id การ์ดตรงนี้เมื่อทำเสร็จ
+const XG_CLAIM_END=Date.parse('2027-01-05T00:00:00+07:00'); // สิ้นสุดวันที่ 4 ม.ค. 2027 23:59:59 เวลาไทย
+const XG_NEED={d:3,w:500000,s:20};
+const XG_ALL={money:2500000,gems:2500,title:'ice'};
+const XG_SP=['💴 เงินจริง 100 บาท','✨ การ์ดไชนี่ Limited 1 ใบ','💎 เพชร 5,000','💰 เงิน 5,000,000'];
+const XG_BETA_OPEN=true; // เบต้า: เปิดให้กดรับก่อนเพื่อทดสอบ (เกมจริงเป็น false)
+function xgEnsure(){const a=App.acc;a.xg=a.xg&&typeof a.xg==='object'?a.xg:{};const g=a.xg;g.d=Array.isArray(g.d)?g.d:[];g.w=g.w|0;g.s=g.s|0;return g;}
+function xgLogin(){try{if(!App.acc||!xmasOn())return;const g=xgEnsure(),d=dayKey();if(g.d.indexOf(d)<0){g.d.push(d);if(g.d.length>40)g.d.shift();persist();}}catch(e){}}
+function xgAdd(k,n){try{if(!App.acc||!xmasOn())return;const g=xgEnsure();g[k]=Math.min(1e9,(g[k]|0)+(n|0));}catch(e){}}
+function xgState(){const n=Date.now();if(n>=XG_CLAIM_END)return 'closed';if(XG_BETA_OPEN)return 'open';return n<=XMAS_END?'wait':'open';}
+function xgHomeH(){try{if(!App.acc||xgState()!=='open')return '';const g=xgEnsure();if(g.c||g.d.length<1)return '';
+ return '<div class="xban" style="margin-bottom:10px;text-align:center"><div class="xt">🎁 ของขวัญใหญ่รอคุณอยู่!</div><div class="xs">กดรับได้ถึง 4 ม.ค. เวลา 23:59 น.</div><button class="xsn" data-act="bigopen">🎁 รับของขวัญ</button></div>';}catch(e){return '';}}
+function xgBar(v,n){return '<div class="qb" style="margin:4px 0 8px"><i style="width:'+Math.min(100,v/n*100)+'%"></i></div>';}
+VIEWS.bigift=function(){const a=App.acc,g=xgEnsure(),st=xgState(),un=g.d.length>=XG_NEED.d&&g.w>=XG_NEED.w&&g.s>=XG_NEED.s;
+ const row=(t,v,n)=>'<div style="margin-top:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>'+(v>=n?'✅ ':'⬜ ')+t+'</span><b>'+fmt(Math.min(v,n))+' / '+fmt(n)+'</b></div>'+xgBar(v,n)+'</div>';
+ let act='';
+ if(g.c){act='<div class="panel" style="border-color:#6fe0a0"><b>✅ รับของขวัญแล้ว</b><div style="font-size:14px;margin-top:6px">ได้: เงิน '+fmt(XG_ALL.money)+' · 💎'+fmt(XG_ALL.gems)+' · ฉายา Ice Hunters'+(XG_CARD&&CARDS[XG_CARD]?' · การ์ด '+esc(CARDS[XG_CARD].name):'')+'</div>'+
+   (g.c.sp>=0?'<div style="margin-top:8px;font-size:16px">🎰 รางวัลพิเศษที่สุ่มได้: <b>'+XG_SP[g.c.sp]+(g.c.card&&CARDS[g.c.card]?' ('+esc(CARDS[g.c.card].name)+')':'')+'</b></div>'+(g.c.sp===0?'<div class="err" style="margin-top:6px">🎉 คุณได้เงินจริง 100 บาท! แคปหน้าจอนี้แล้วทักแอดมินทางดิสคอร์ดเพื่อรับเงิน (แอดมินจะตรวจสอบสถิติก่อนจ่าย)</div>':''):'<div class="muted" style="margin-top:6px">ยังไม่ปลดล็อกรางวัลพิเศษ</div>')+'</div>';}
+ else if(st==='wait')act='<div class="panel">⏳ เปิดให้กดรับหลังอีเวนต์จบ (31 ธ.ค. เวลา 23:59 น.) จนถึง 4 ม.ค.</div>';
+ else if(st==='closed')act='<div class="panel err">หมดเวลารับของขวัญแล้ว (สิ้นสุด 4 ม.ค.)</div>';
+ else if(g.d.length<1)act='<div class="panel err">ต้องล็อกอินช่วงอีเวนต์อย่างน้อย 1 วันถึงจะรับของขวัญได้</div>';
+ else act='<button class="btn pri" data-act="xgclaim" style="width:100%;padding:14px;font-size:17px">🎁 กดรับของขวัญใหญ่'+(un?' (ปลดล็อกรางวัลพิเศษแล้ว!)':'')+'</button>'+(XG_BETA_OPEN?'<div class="muted" style="font-size:12px;margin-top:6px">(เบต้า: เปิดรับล่วงหน้าเพื่อทดสอบ)</div>':'');
+ return '<section class="sec" style="max-width:480px"><h2>🎁 ของขวัญใหญ่</h2><p class="sub">รับได้หลังจบอีเวนต์ (31 ธ.ค. 23:59 น.) ถึง 4 ม.ค. 23:59 น. · รับได้ครั้งเดียวต่อบัญชี</p>'+act+
+ '<div class="panel" style="margin-top:12px"><b>🎁 ของขวัญสำหรับทุกคน</b> <span class="muted" style="font-size:12px">(ล็อกอินช่วงอีเวนต์อย่างน้อย 1 วัน)</span><div style="font-size:14px;line-height:1.8;margin-top:6px">💰 เงิน '+fmt(XG_ALL.money)+'<br>💎 เพชร '+fmt(XG_ALL.gems)+'<br>🏷️ ฉายา <b class="t-ice">Ice Hunters</b> (ATK การ์ด +5%)<br>🃏 การ์ดพิเศษที่หาได้จากของขวัญนี้เท่านั้น <span class="muted">(เร็วๆ นี้)</span></div></div>'+
+ '<div class="panel" style="margin-top:12px"><b>🌟 ของขวัญใหญ่ระดับพิเศษ</b><div class="muted" style="font-size:13px">ปลดล็อกครบ 3 ข้อ แล้วสุ่ม 1 อย่าง (โอกาสเท่ากัน 25%)</div>'+
+ row('ล็อกอินช่วงอีเวนต์ (วัน)',g.d.length,XG_NEED.d)+row('ดาเมจบอสโลกสะสม',g.w,XG_NEED.w)+row('ทุบดาว (ดวง)',g.s,XG_NEED.s)+
+ '<div style="font-size:14px;line-height:1.8;margin-top:6px">สุ่มได้ 1 ใน 4:<br>'+XG_SP.join('<br>')+'</div></div>'+
+ '<div style="margin-top:12px"><button class="btn" data-act="go" data-a="home">กลับหน้าแรก</button></div></section>';};
+ACTIONS.bigopen=function(){xgLogin();go('bigift');};
+ACTIONS.xgclaim=async function(){if(App.xgBusy)return;const a=App.acc,g=xgEnsure();if(g.c)return;
+ if(xgState()!=='open'){toast('ยังไม่ถึงเวลารับ หรือหมดเวลารับแล้ว');return;}
+ if(g.d.length<1){toast('ต้องล็อกอินช่วงอีเวนต์อย่างน้อย 1 วัน');return;}
+ App.xgBusy=1;try{const un=g.d.length>=XG_NEED.d&&g.w>=XG_NEED.w&&g.s>=XG_NEED.s;let sp=-1,rsh=null,rn=0;
+  if(un){const L=SEC_S.filter(x=>x.pack&&GACHA[x.pack]&&(GACHA[x.pack].lim||GACHA[x.pack].off)),opts=L.length?[0,1,2,3]:[0,2,3];sp=opts[Math.floor(Math.random()*opts.length)];
+   if(sp===1){rsh=L[Math.floor(Math.random()*L.length)];if(isSer(rsh.id)){const n=await serialNext(rsh.id);rn=Number.isInteger(n)&&n>0?n:0;if(!rn){toast('ขอเลขการ์ดไม่สำเร็จ ลองกดรับใหม่อีกครั้ง (ยังไม่ถูกใช้สิทธิ์)');return;}}}}
+  const rec={t:Date.now(),nm:String(a.name||'').slice(0,16),sp,d:g.d.length,w:g.w,s:g.s};
+  if(hasDB()){try{await fbDb.ref('bigift/'+App.id).set(rec);}catch(e){toast('บันทึกการรับไม่สำเร็จ (อาจรับไปแล้ว หรือยังไม่ได้วางกฎ Firebase ใหม่)');return;}}
+  a.money+=XG_ALL.money;a.gems=(a.gems||0)+XG_ALL.gems;a.gt=a.gt||[];if(a.gt.indexOf(XG_ALL.title)<0)a.gt.push(XG_ALL.title);
+  if(XG_CARD&&CARDS[XG_CARD])a.cards[XG_CARD]=(a.cards[XG_CARD]||0)+1;
+  if(sp===2)a.gems+=5000;if(sp===3)a.money+=5000000;
+  if(sp===1&&rsh){a.cards[rsh.id]=(a.cards[rsh.id]||0)+1;if(isSer(rsh.id))addSn(a,rsh.id,rn);}
+  g.c={t:rec.t,sp,card:rsh?rsh.id:null};persist();renderTop();render();
+  if(rsh){try{hakiFx(Object.assign({card:rsh.id},fxOf(rsh.id)));}catch(e){}}
+  toast(sp>=0?'ได้รับของขวัญใหญ่ + รางวัลพิเศษ!':'ได้รับของขวัญใหญ่แล้ว!');
+ }finally{App.xgBusy=0;}};
+// แอดมิน: ผู้รับของขวัญใหญ่ (ตรวจก่อนจ่ายเงินจริง)
+async function loadBig(){App.big=null;render();try{const s=await fbDb.ref('bigift').once('value'),v=s.val()||{};App.big=Object.keys(v).map(u=>Object.assign({u},v[u])).sort((x,y)=>(y.t|0)-(x.t|0));App.bigErr='';}catch(e){App.big=[];App.bigErr='โหลดไม่ได้ ต้องวางกฎ Firebase ใหม่ (rules.json)';}render();}
+VIEWS.bigadm=function(){if(!App.admin)return '<section class="sec"><h2>แอดมิน</h2><p class="sub">บัญชีนี้ไม่ใช่แอดมิน</p></section>';const L=App.big;
+ if(!L)return '<section class="sec"><h2>🎁 ผู้รับของขวัญใหญ่</h2><p class="muted">กำลังโหลด…</p></section>';
+ const win=L.filter(x=>x.sp===0),sp=L.filter(x=>x.sp>=0).length;
+ const row=x=>{const ok=(x.d|0)>=XG_NEED.d&&(x.w|0)>=XG_NEED.w&&(x.s|0)>=XG_NEED.s;return '<div class="panel" style="margin-bottom:6px;font-size:13px'+(x.sp===0?';border-color:#ffd66b':'')+'"><b>'+esc(x.nm||x.u)+'</b> · '+(x.sp>=0?XG_SP[x.sp]:'ไม่ได้รางวัลพิเศษ')+(x.paid?' <span style="color:#6fe0a0">✓ จ่ายแล้ว</span>':'')+'<div class="muted" style="font-size:12px">ล็อกอิน '+(x.d|0)+' วัน · ดาเมจบอส '+fmt(x.w|0)+' · ทุบดาว '+(x.s|0)+' ดวง'+(x.sp>=0&&!ok?' · <span class="err">สถิติไม่ครบเงื่อนไข!</span>':'')+' · '+new Date(x.t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+'</div>'+(x.sp===0&&!x.paid?'<button class="btn sm pri" data-act="bigpaid" data-a="'+esc(x.u)+'">ทำเครื่องหมายว่าจ่ายแล้ว</button>':'')+'</div>';};
+ return '<section class="sec" style="max-width:520px"><h2>🎁 ผู้รับของขวัญใหญ่</h2><p class="sub">รับแล้ว '+L.length+' คน · ได้รางวัลพิเศษ '+sp+' คน · ผู้ได้เงินจริง 100 บาท '+win.length+' คน (ตรวจสถิติเทียบกับหน้า "ตรวจสอบผู้เล่น" ก่อนจ่าย แล้วจ่ายนอกเกม)</p>'+(App.bigErr?'<p class="err">'+esc(App.bigErr)+'</p>':'')+
+  (win.length?'<div class="sechd">💴 ผู้ได้เงินจริง</div>'+win.map(row).join(''):'')+'<div class="sechd">ทั้งหมด</div>'+(L.map(row).join('')||'<p class="muted">ยังไม่มีผู้รับ</p>')+
+  '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn" data-act="bigadmopen">รีเฟรช</button><button class="btn" data-act="go" data-a="admin">กลับ</button></div></section>';};
+ACTIONS.bigadmopen=function(){go('bigadm');loadBig();};
+ACTIONS.bigpaid=async function(u){try{await fbDb.ref('bigift/'+u+'/paid').set(true);loadBig();}catch(e){toast('บันทึกไม่สำเร็จ');}};
+setInterval(xgLogin,60000);
 async function codeRoll(c){const sn={};
  if(c.cards)for(const k in c.cards){if(!CARDS[k]||!(c.cards[k]>0)||!isSer(k))continue;sn[k]=[];for(let q=0;q<c.cards[k];q++){const n=await serialNext(k);sn[k].push(Number.isInteger(n)&&n>0?n:0);}}
  let rsh=null,rn=0;if(c.rndShiny){const L=SEC_S.filter(x=>!(x.pack&&GACHA[x.pack]&&(GACHA[x.pack].lim||GACHA[x.pack].off)));if(L.length){rsh=L[Math.floor(Math.random()*L.length)];if(isSer(rsh.id)){const n=await serialNext(rsh.id);rn=Number.isInteger(n)&&n>0?n:0;}}}
