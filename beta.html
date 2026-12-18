@@ -1148,7 +1148,7 @@ let saveQ=Promise.resolve();
 function persist(){saveQ=saveQ.then(doPersist).catch(()=>{});return saveQ;}
 async function doPersist(){
  if(!App.acc||!fbDb||!App.id)return;
- try{await fbDb.ref('accounts/'+App.id).set({v:1,json:JSON.stringify(App.acc)});}
+ try{await audCheck();await fbDb.ref('accounts/'+App.id).set({v:1,json:JSON.stringify(App.acc)});}
  catch(e){toast('บันทึกออนไลน์ไม่สำเร็จ ('+((e&&e.code)||'ตรวจอินเทอร์เน็ต')+')');}
 }
 let loadErr='';
@@ -1170,14 +1170,14 @@ function fbMsg(e){const c=(e&&e.code)||'';
 let giftRef=null;
 let delRef=null;
 function stopGifts(){try{giftRef&&giftRef.off();}catch(e){}try{delRef&&delRef.off();}catch(e){}delRef=null;giftRef=null;App.admin=false;App.players=null;}
-function applyGift(g){const a=App.acc,got=[];if(!a||!g)return got;
+function applyGift(g){const a=App.acc,got=[];if(!a||!g)return got;App.lastAct='gift';App.lastActT=Date.now();
  const mn=Math.trunc(Number(g.money));if(mn&&Math.abs(mn)<=1e9){a.money=Math.max(0,a.money+mn);got.push('เงิน '+(mn>0?'+':'')+fmt(mn));}
  const gm=Math.trunc(Number(g.gems));if(gm&&Math.abs(gm)<=1e6){a.gems=Math.max(0,(a.gems||0)+gm);got.push('เพชร '+(gm>0?'+':'')+fmt(gm)+' 💎');}
  if(g.cards&&typeof g.cards==='object')for(const k in g.cards){const q=Math.trunc(Number(g.cards[k]));if(!CARDS[k]||!(q>=1&&q<=100))continue;a.cards[k]=(a.cards[k]||0)+q;if(isSer(k))for(let i=0;i<q;i++)addSn(a,k,0);got.push(CARDS[k].name+' ×'+q);}
  if(typeof g.title==='string'){const t=TITLES.find(x=>x.grant&&x.id===g.title);if(t){a.gt=a.gt||[];if(a.gt.indexOf(t.id)<0)a.gt.push(t.id);got.push('ฉายา '+t.name);}}
  if(typeof g.untitle==='string'){const t=TITLES.find(x=>x.grant&&x.id===g.untitle);if(t&&a.gt){a.gt=a.gt.filter(x=>x!==t.id);got.push('ถอนฉายา '+t.name);}}
  return got;}
-async function afterAuth(){
+async function afterAuth(){audInit();
  stopGifts();const uid=App.id;if(!uid||!fbDb)return;
  serialNext=async function(id){const r=fbDb.ref('serials/'+id);try{await r.once('value');}catch(e){}
   const t=await r.transaction(v=>(typeof v==='number'&&v>=0?v:0)+1);if(!t||!t.committed)throw new Error('serial');const n=t.snapshot.val();if(!Number.isInteger(n)||n<1)throw new Error('serial');return n;};
@@ -2926,12 +2926,12 @@ const ACTIONS={
 function keepScroll(){const y=window.scrollY;render();window.scrollTo(0,y);}
 document.addEventListener('click',e=>{
  if(e.target.id==='modal'){if(!$('#pend-prompt'))closeModal();return;}
- const t=e.target.closest('[data-act]');if(!t)return;const f=ACTIONS[t.dataset.act];if(f){e.preventDefault();f(t.dataset.a,t.dataset.b,t);}
+ const t=e.target.closest('[data-act]');if(!t)return;App.lastAct=t.dataset.act;App.lastActT=Date.now();const f=ACTIONS[t.dataset.act];if(f){e.preventDefault();f(t.dataset.a,t.dataset.b,t);}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden&&!$('#pend-prompt'))closeModal();});
 document.addEventListener('input',e=>{if(e.target.id==='d-name'&&App.ed)App.ed.name=e.target.value;});
 document.addEventListener('submit',async e=>{
- const f=e.target.dataset.form;if(!f)return;e.preventDefault();
+ const f=e.target.dataset.form;if(!f)return;e.preventDefault();App.lastAct='form:'+f;App.lastActT=Date.now();
  if(f==='auth'){
   const btn=$('#a-go'),er=$('#a-err');btn.disabled=true;er.textContent='กำลังตรวจสอบ…';
   const name=$('#a-name').value,pw=$('#a-pw').value;
@@ -2977,7 +2977,7 @@ VIEWS.admin=function(){
  const who='<label class="f">ผู้รับ<select id="ad-who"><option value="'+esc(App.id)+'">ตัวฉันเอง</option>'+P.filter(p=>p.uid!==App.id).map(p=>'<option value="'+esc(p.uid)+'">'+esc(p.name)+' (เงิน '+fmt(p.money)+' · 💎'+fmt(p.gems||0)+')</option>').join('')+'</select></label>';
  const cs=Object.values(CARDS).sort((a,b)=>(RO[a.rar]||0)-(RO[b.rar]||0)||a.name.localeCompare(b.name)).map(c=>'<option value="'+c.id+'">'+esc(c.name)+' · '+RARN[c.rar]+'</option>').join('');
  return '<section class="sec" style="max-width:440px"><h2>เครื่องมือแอดมิน</h2><p class="sub">ใช้ได้เฉพาะบัญชีของคุณ ของที่เสกให้ผู้เล่นคนอื่นจะเข้าบัญชีเขาตอนเขาเปิดเกม</p>'+
-  '<button class="btn pri" data-act="admcodesopen" style="margin-bottom:8px">🎟️ สร้าง/จัดการโค้ดรางวัล</button>'+
+  '<button class="btn pri" data-act="admcodesopen" style="margin-bottom:8px">🎟️ สร้าง/จัดการโค้ดรางวัล</button> <button class="btn pri" data-act="auditopen" style="margin-bottom:8px">🕵️ ตรวจสอบผู้เล่น</button>'+
   '<button class="btn" data-act="adload">โหลดรายชื่อผู้เล่น ('+P.length+' คน)</button>'+
   '<form data-form="adm" class="stack panel" style="margin-top:12px">'+who+
   '<label class="f">จำนวนเงิน (ใส่ติดลบเพื่อหักเงิน)<input id="ad-money" type="number" inputmode="numeric" placeholder="เช่น 100000"></label><button class="btn pri" type="submit" data-kind="money">เสกเงิน</button>'+
@@ -3034,6 +3034,42 @@ ACTIONS.xsmash=async function(v){const i=+v;if(App.xsBusy||!xmasOn())return;cons
  }finally{App.xsBusy=0;}};
 setInterval(function(){try{if(App.view!=='stars'||!App.acc)return;const b=App.acc.ss;if(!b)return;
  if(b.o.every(x=>x)){const left=XS_RESET-(Date.now()-(b.t||0));if(left<=0){render();return;}const e=document.getElementById('xst');if(e){const s=Math.floor(left/1000);e.textContent='กระดานใหม่ในอีก '+Math.floor(s/3600)+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}}}catch(e){}},1000);
+
+// ===== ตรวจสอบผู้เล่น (แอดมิน): บันทึกก้อนที่ได้เพิ่มผิดปกติ + ตารางจัดอันดับ + ธงสงสัย =====
+const AUD_TH={m:50000,g:100,f:50,c:5,h:10},AUD_BIG={m:2000000,g:5000,f:2000,c:200,h:200};
+function audSnap(a){const s=a.sh||{};let c=0;try{Object.keys(a.cards||{}).forEach(k=>{c+=(a.cards[k]|0);});}catch(e){}return {m:a.money|0,g:a.gems|0,f:s.f|0,c,h:a.hm|0};}
+function audInit(){try{if(App.acc){App.aud={id:App.id,s:audSnap(App.acc)};}}catch(e){}}
+async function audCheck(){try{const a=App.acc;if(!a||!fbDb||!App.id)return;
+ if(!App.aud||App.aud.id!==App.id){audInit();return;}
+ const n=audSnap(a),o=App.aud.s,d={m:n.m-o.m,g:n.g-o.g,f:n.f-o.f,c:n.c-o.c,h:n.h-o.h};App.aud.s=n;
+ if(!(d.m>=AUD_TH.m||d.g>=AUD_TH.g||d.f>=AUD_TH.f||d.c>=AUD_TH.c||d.h>=AUD_TH.h))return;
+ const ago=App.lastActT?Math.round((Date.now()-App.lastActT)/1000):-1;
+ const e={t:Date.now(),k:String(App.lastAct||'-').slice(0,30),v:String(App.view||'').slice(0,16),ago:Math.min(ago,99999),m:Math.max(0,d.m),g:Math.max(0,d.g),f:Math.max(0,d.f),c:Math.max(0,d.c),h:Math.max(0,d.h),nm:String(a.name||'').slice(0,16)};
+ await fbDb.ref('audit/'+App.id).push(e);}catch(x){}}
+function audFlag(e){const big=e.m>=AUD_BIG.m||e.g>=AUD_BIG.g||e.f>=AUD_BIG.f||e.c>=AUD_BIG.c||e.h>=AUD_BIG.h;const idle=e.ago<0||(e.ago>30&&e.v!=='game');return big?'big':idle?'idle':'';}
+async function loadAudit(){App.aud2=null;render();try{const [A,L]=await Promise.all([fbDb.ref('accounts').once('value'),fbDb.ref('audit').once('value')]);
+ const P=[];A.forEach(c=>{try{const d=JSON.parse(c.val().json),s=d.sh||{};let cn=0;Object.keys(d.cards||{}).forEach(k=>{cn+=(d.cards[k]|0);});P.push({uid:c.key,name:d.name||'?',money:d.money|0,gems:d.gems|0,f:s.f|0,cards:cn,tg:d.tg|0,tw:d.tw|0,wins:d.wins|0});}catch(e){}});
+ const E=[];const lv=L.val()||{};Object.keys(lv).forEach(u=>{const o=lv[u]||{};Object.keys(o).forEach(id=>{const e=o[id];if(e&&typeof e==='object')E.push(Object.assign({u,id},e));});});E.sort((a,b)=>(b.t|0)-(a.t|0));
+ App.aud2={P,E};App.audErr='';}catch(e){App.aud2={P:[],E:[]};App.audErr='โหลดไม่ได้ ('+((e&&e.code)||'?')+') ต้องวางกฎ Firebase ใหม่ (rules.json)';}render();}
+function audMed(v){const s=v.slice().sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0;}
+VIEWS.audit=function(){
+ if(!App.admin)return '<section class="sec"><h2>แอดมิน</h2><p class="sub">บัญชีนี้ไม่ใช่แอดมิน</p></section>';
+ const D=App.aud2;if(!D)return '<section class="sec"><h2>🕵️ ตรวจสอบผู้เล่น</h2><p class="muted">กำลังโหลด…</p></section>';
+ const P=D.P,FL={money:2000000,gems:3000,f:1500,cards:800},key=App.audSort||'money';
+ const med={money:audMed(P.map(p=>p.money)),gems:audMed(P.map(p=>p.gems)),f:audMed(P.map(p=>p.f)),cards:audMed(P.map(p=>p.cards))};
+ const flags=p=>{const r=[];['money','gems','f','cards'].forEach(k=>{if(p[k]>=FL[k]&&p[k]>=8*Math.max(1,med[k]))r.push({money:'เงิน',gems:'เพชร',f:'เกร็ดหิมะ',cards:'การ์ด'}[k]+'สูงกว่าค่ากลาง 8 เท่า');});if(p.tw>p.tg)r.push('ชนะมากกว่าจำนวนเกม');return r;};
+ const nm={};P.forEach(p=>{nm[p.uid]=p.name;});
+ const rows=P.slice().sort((a,b)=>b[key]-a[key]).map(p=>{const fl=flags(p),ne=D.E.filter(e=>e.u===p.uid&&audFlag(e)).length;return '<tr'+(fl.length||ne?' style="background:#3a1f1f"':'')+'><td>'+esc(p.name)+(fl.length||ne?' ⚠️':'')+'</td><td>'+fmt(p.money)+'</td><td>'+fmt(p.gems)+'</td><td>'+fmt(p.f)+'</td><td>'+fmt(p.cards)+'</td><td>'+p.tw+'/'+p.tg+'</td></tr>'+((fl.length||ne)?'<tr style="background:#3a1f1f"><td colspan="6" style="font-size:12px;color:#ffb3a8">'+esc(fl.join(' · '))+(ne?(fl.length?' · ':'')+'บันทึกน่าสงสัย '+ne+' รายการ':'')+'</td></tr>':'');}).join('');
+ const lst=D.E.slice(0,80).map(e=>{const f=audFlag(e),g=[e.m?'เงิน +'+fmt(e.m):'',e.g?'💎+'+fmt(e.g):'',e.f?'❄️+'+fmt(e.f):'',e.c?'การ์ด +'+fmt(e.c):'',e.h?'🔨+'+fmt(e.h):''].filter(Boolean).join(' · ');
+  return '<div class="panel" style="margin-bottom:6px;font-size:13px;'+(f?'border-color:#ef5b4c':'')+'"><b>'+esc(nm[e.u]||e.nm||e.u)+'</b> '+(f==='big'?'<span class="err">⚠️ ก้อนใหญ่มาก</span>':f==='idle'?'<span class="err">⚠️ ได้ตอนไม่ได้กดอะไร</span>':'')+'<div>'+esc(g)+'</div><div class="muted" style="font-size:12px">'+new Date(e.t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+' · จากการกด: '+esc(e.k)+' · หน้า: '+esc(e.v)+' · ห่างจากการกดล่าสุด '+(e.ago<0?'ไม่มี':e.ago+' วิ')+'</div></div>';}).join('');
+ const th=(k,t)=>'<th data-act="audsort" data-a="'+k+'" style="cursor:pointer;text-align:left'+(key===k?';color:#ffd66b':'')+'">'+t+(key===k?' ▾':'')+'</th>';
+ return '<section class="sec" style="max-width:560px"><h2>🕵️ ตรวจสอบผู้เล่น</h2><p class="sub">ดูยอดของแต่ละคน และรายการที่ได้ของเพิ่มเป็นก้อนผิดปกติ แถวสีแดง = ควรตรวจ (เป็นการเดา ไม่ใช่หลักฐานว่าโกง)</p>'+(App.audErr?'<p class="err">'+esc(App.audErr)+'</p>':'')+
+  '<div class="panel" style="overflow-x:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr><th style="text-align:left">ผู้เล่น</th>'+th('money','เงิน')+th('gems','💎')+th('f','❄️')+th('cards','การ์ด')+'<th style="text-align:left">ชนะ/เกม</th></tr>'+(rows||'<tr><td colspan="6" class="muted">ไม่มีข้อมูล</td></tr>')+'</table></div>'+
+  '<div class="sechd" style="margin-top:12px">รายการได้ของก้อนใหญ่ล่าสุด ('+D.E.length+')</div>'+(lst||'<p class="muted">ยังไม่มีบันทึก</p>')+
+  '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="auditopen">รีเฟรช</button><button class="btn danger" data-act="audclear">ล้างบันทึกทั้งหมด (กดสองครั้ง)</button><button class="btn" data-act="go" data-a="admin">กลับ</button></div></section>';};
+ACTIONS.auditopen=function(){go('audit');loadAudit();};
+ACTIONS.audsort=function(k){App.audSort=k;render();};
+ACTIONS.audclear=async function(){if(window._acArm!==1){window._acArm=1;setTimeout(()=>{window._acArm=0;},6000);toast('กดอีกครั้งเพื่อยืนยันการล้างบันทึก');return;}window._acArm=0;try{await fbDb.ref('audit').remove();toast('ล้างบันทึกแล้ว');loadAudit();}catch(e){toast('ล้างไม่สำเร็จ');}};
 async function codeRoll(c){const sn={};
  if(c.cards)for(const k in c.cards){if(!CARDS[k]||!(c.cards[k]>0)||!isSer(k))continue;sn[k]=[];for(let q=0;q<c.cards[k];q++){const n=await serialNext(k);sn[k].push(Number.isInteger(n)&&n>0?n:0);}}
  let rsh=null,rn=0;if(c.rndShiny){const L=SEC_S.filter(x=>!(x.pack&&GACHA[x.pack]&&(GACHA[x.pack].lim||GACHA[x.pack].off)));if(L.length){rsh=L[Math.floor(Math.random()*L.length)];if(isSer(rsh.id)){const n=await serialNext(rsh.id);rn=Number.isInteger(n)&&n>0?n:0;}}}
