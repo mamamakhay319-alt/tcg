@@ -2990,7 +2990,7 @@ VIEWS.admin=function(){
 ACTIONS.adload=function(){loadPlayers();};
 
 // ===== กิจกรรมทุบดาว (ค้อน 🔨 ทุบดาว 3x3 รีเซ็ต 5 ชม. หลังทุบหมด) =====
-const XS_PRIZES=[{k:'m',v:25000},{k:'m',v:50000},{k:'m',v:75000},{k:'m',v:100000},{k:'g',v:75},{k:'g',v:100},{k:'g',v:200},{k:'f',v:200},{k:'c',v:0}];
+const XS_PRIZES=[{k:'m',v:25000},{k:'m',v:50000},{k:'m',v:75000},{k:'m',v:100000},{k:'g',v:75},{k:'g',v:100},{k:'g',v:200},{k:'f',v:50},{k:'c',v:0}];
 const XS_RESET=5*3600*1000,XS_SHINY=0.0001;
 function xsLabel(p){return p.k==='m'?'💰 เงิน '+fmt(p.v):p.k==='g'?'💎 เพชร '+p.v:p.k==='f'?'❄️ เกร็ดหิมะ '+p.v:'🃏 สุ่มการ์ดอีปิคขึ้นไป';}
 function xsEnsure(){const a=App.acc;let b=a.ss;const now=Date.now();
