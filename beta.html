@@ -629,7 +629,7 @@ function kNoImm(S,P,m){const si=S.p.indexOf(P);return si>=0&&kOn(S,si);}
 function heal(S,pi,n){const P=S.p[pi],k=S.k||1;if(n>0&&!kOn(S,pi))P.hp=Math.min(mhp(P)*k,P.hp+k);}
 function phxBurn(S,pi,i){const m=S.p[pi].mons[i];if(!m||nA(m))return;const mul=(m.rv||0)>=5?1.15:1;let n=0;S.p.forEach(Q=>Q.mons.forEach(x=>{if(x&&x!==m&&!x.dn&&x.hp>0){x.burn={n:3,dmg:200,pa:0.2,mul:mul,nm:'ไฟทมิฬ'};n++;}}));log(S,CARDS[m.cid].name+' เผาการ์ดทุกใบในสนามด้วยไฟทมิฬ ('+n+' ใบ) นาน 3 เทิร์น');}
 function phxTick(S,pi){const P=S.p[pi],K=S.k||1;P.mons.forEach((m,i)=>{if(!m||!m.dn||!CARDS[m.cid].phx)return;m.dn--;if(m.dn>0){log(S,CARDS[m.cid].name+' ของ '+P.name+' จะคืนชีพในอีก '+m.dn+' เทิร์น');return;}delete m.dn;m.hp=m.maxhp;m.rv=(m.rv||0)+1;const cap=1200*K,g=Math.min(200*K,Math.max(0,cap-(m.pxA||0)));m.atk+=g;m.pxA=(m.pxA||0)+g;log(S,CARDS[m.cid].name+' ของ '+P.name+' คืนชีพ! (ครั้งที่ '+m.rv+') HP เต็ม ATK +'+g);if(m.rv===3)log(S,CARDS[m.cid].name+' โจมตีสวนในเทิร์นศัตรูได้แล้ว');if(m.rv===5)log(S,CARDS[m.cid].name+' ไฟทมิฬแรงขึ้น 15%');phxBurn(S,pi,i);});}
-function cntTargets(S,who){const O=S.p[1-who];if(!O.mons.some(Boolean))return ['p'];const al=[];O.mons.forEach((d,j)=>{if(d&&!d.dn&&d.hp>0&&tOk(S,who,j))al.push(j);});if(al.length)return al;const dn=[];O.mons.forEach((d,j)=>{if(d&&d.dn)dn.push(j);});return dn;}
+function cntTargets(S,who){const O=S.p[1-who];if(!O.mons.some(Boolean))return ['p'];const al=[];const onlyDn=!O.mons.some(q=>q&&!q.dn&&q.hp>0);O.mons.forEach((d,j)=>{if(d&&!d.dn&&d.hp>0&&tOk(S,who,j))al.push(j);});if(al.length)return al;const dn=[];O.mons.forEach((d,j)=>{if(d&&d.dn)dn.push(j);});if(onlyDn)dn.push('p');return dn;}
 function startCnt(S){if(S.pend||S.over||S.cnq==null||S.auto)return;const who=S.cnq;S.cnq=null;const P=S.p[who];if(!P||S.cur===who)return;const k=P.mons.findIndex(m=>m&&CARDS[m.cid].phx&&(m.rv||0)>=3&&!m.dn&&m.hp>0&&!nA(m));if(k<0)return;if(!cntTargets(S,who).length)return;S.pend={kind:'cnt',who:who,uid:P.mons[k].uid};}
 function resolveCnt(S,i){const p=S.pend;S.pend=null;const P=S.p[p.who],k=P.mons.findIndex(m=>m&&m.uid===p.uid);if(k<0||i===-1||i==null)return;const tl=cntTargets(S,p.who);if(tl.indexOf(i)<0)return;const m=P.mons[k],O=S.p[1-p.who];log(S,CARDS[m.cid].name+' ของ '+P.name+' โจมตีสวนในเทิร์นศัตรู!');if(i==='p'){strike(S,p.who,k,'p',null);}else{const d=O.mons[i];if(d&&d.dn){d.hp=0;log(S,CARDS[d.cid].name+' ที่รอคืนชีพถูกทำลาย');}else strike(S,p.who,k,i,null);}cleanup(S);checkWin(S);}
 function resolveDsel(S,i){const p=S.pend;S.pend=null;const P=S.p[p.who],m=P.mons.find(x=>x&&x.uid===p.uid);if(!m||m.dn||nA(m)||m.hp<=0||typeof i!=='number'||i<0||i>=P.disc.length)return;if(P.energy<4||P.hand.length>=HANDMAX)return;P.energy-=4;const id=P.disc.splice(i,1)[0];P.hand.push(id);log(S,P.name+' จ่าย 4 พลังงาน นำ '+CARDS[id].name+' จากกองทิ้งขึ้นมือ');}
@@ -946,7 +946,7 @@ function act1(S,pi,a){
   if(m.att)return bad('มอนสเตอร์ตัวนี้โจมตีไปแล้ว');
   if(m.on>=me.turnNo&&!m.haste)return bad('เพิ่งลงสนาม ยังโจมตีไม่ได้');
   const ea=effAtk(S,pi,a.from);if(ea<=0)return bad('พลังโจมตีเป็น 0');
-  const hasBlock=op.mons.some(Boolean);const an=CARDS[m.cid].name;
+  const hasBlock=op.mons.some(q=>q&&!q.dn);const an=CARDS[m.cid].name;
   if(a.to==='p'){
    if(hasBlock)return bad('ต้องโจมตีมอนสเตอร์ศัตรูก่อน');
    m.an=(m.an||0)+1;if(m.an===1&&CARDS[m.cid].aqKz&&!nA(m)&&aqOn(S,pi)&&Math.random()<0.65){m.dbl=1;log(S,CARDS[m.cid].name+' ได้โจมตีซ้ำ!');}m.att=m.an>=(m.nab?1:Math.max(CARDS[m.cid].multi||1,m.dbl?2:1,m.gm==='fight'?2:1));strike(S,pi,a.from,'p',null);
@@ -961,7 +961,7 @@ function act1(S,pi,a){
   const m=me.mons[a.from];if(!m)return bad('ไม่พบมอนสเตอร์');const ab=abOf(m,'reatk');
   if(!ab)return bad('การ์ดนี้ไม่มีความสามารถนี้');if(!m.att)return bad('ต้องโจมตีก่อนจึงจะใช้ความสามารถนี้ได้');if((m.re2n||0)>=3)return bad('ใช้ความสามารถนี้ครบ 3 ครั้งแล้วในเทิร์นนี้');
 if(me.energy<ab.cost)return bad('พลังงานไม่พอ');
-  if(a.to==='p'){if(op.mons.some(Boolean))return bad('ต้องโจมตีมอนสเตอร์ศัตรูก่อน');me.energy-=ab.cost;m.re2=true;m.re2n=(m.re2n||0)+1;log(S,CARDS[m.cid].name+' จ่าย '+ab.cost+' พลังงาน โจมตีอีกครั้ง');strike(S,pi,a.from,'p',ab.dmg);return ok();}
+  if(a.to==='p'){if(op.mons.some(q=>q&&!q.dn))return bad('ต้องโจมตีมอนสเตอร์ศัตรูก่อน');me.energy-=ab.cost;m.re2=true;m.re2n=(m.re2n||0)+1;log(S,CARDS[m.cid].name+' จ่าย '+ab.cost+' พลังงาน โจมตีอีกครั้ง');strike(S,pi,a.from,'p',ab.dmg);return ok();}
   const d=op.mons[a.to];if(!d)return bad('ไม่พบเป้าหมาย');if(!tOk(S,pi,a.to))return bad('ต้องโจมตีมอนสเตอร์ที่กำลังยั่วยุก่อน');
   me.energy-=ab.cost;m.re2=true;m.re2n=(m.re2n||0)+1;log(S,CARDS[m.cid].name+' จ่าย '+ab.cost+' พลังงาน โจมตีอีกครั้ง');strike(S,pi,a.from,a.to,dmgCalc(ab.dmg*(S.k||1),effDef(S,1-pi,a.to)));return ok();
  }
@@ -991,7 +991,7 @@ if(me.energy<ab.cost)return bad('พลังงานไม่พอ');
  if(a.t==='ab8'){
   const m=me.mons[a.from];if(!m)return bad('ไม่พบมอนสเตอร์');if(!CARDS[m.cid].isg||nA(m))return bad('การ์ดนี้ไม่มีความสามารถนี้');
   if((m.stk||0)<2)return bad('ต้องมีสเต็ก 2 ชิ้น');if(!(m.on<me.turnNo||m.haste))return bad('การ์ดที่เพิ่งลงสนามยังโจมตีไม่ได้');if(m.izt!=null&&me.turnNo-m.izt<2)return bad('ใช้ซ้ำในเทิร์นถัดไปไม่ได้');
-  if(a.to==='p'){if(op.mons.some(Boolean))return bad('ต้องโจมตีมอนสเตอร์ศัตรูก่อน');}
+  if(a.to==='p'){if(op.mons.some(q=>q&&!q.dn))return bad('ต้องโจมตีมอนสเตอร์ศัตรูก่อน');}
   else{const d=op.mons[a.to];if(!d)return bad('ไม่พบเป้าหมาย');if(!tOk(S,pi,a.to))return bad('ต้องโจมตีมอนสเตอร์ที่กำลังยั่วยุก่อน');}
   m.stk=0;m.izt=me.turnNo;log(S,CARDS[m.cid].name+' ใช้สเต็ก 2 ชิ้น โจมตีทันที (+1500 ฝั่งตรงข้ามป้องกันไม่ได้)');
   if(a.to==='p'){hitPlayer(S,pi,a.from,0);return ok();}
@@ -1041,7 +1041,7 @@ function candidates(S,pi){
  });
  P.mons.forEach((m,k)=>{if(!canAb2(S,pi,k))return;if(O.mons.some(Boolean))O.mons.forEach((d,j)=>d&&out.push({t:'ab2',from:k,to:j}));else out.push({t:'ab2',from:k,to:'p'});});
  P.mons.forEach((m,k)=>{if(canAb3(S,pi,k))out.push({t:'ab3',from:k});if(canAb4(S,pi,k))out.push({t:'ab4',from:k});if(canAb5(S,pi,k))out.push({t:'ab5',from:k});if(canAb7(S,pi,k))out.push({t:'ab7',from:k});if(canAb8(S,pi,k)){if(O.mons.some(Boolean))O.mons.forEach((d,j)=>d&&tOk(S,pi,j)&&out.push({t:'ab8',from:k,to:j}));else out.push({t:'ab8',from:k,to:'p'});}});
- P.mons.forEach((m,k)=>{if(!canAtk(S,pi,k))return;if(O.mons.some(Boolean))O.mons.forEach((d,j)=>d&&(!d.dn||!O.mons.some(q=>q&&!q.dn))&&tOk(S,pi,j)&&out.push({t:'atk',from:k,to:j}));else out.push({t:'atk',from:k,to:'p'});});
+ P.mons.forEach((m,k)=>{if(!canAtk(S,pi,k))return;if(O.mons.some(Boolean))O.mons.forEach((d,j)=>d&&(!d.dn||!O.mons.some(q=>q&&!q.dn))&&tOk(S,pi,j)&&out.push({t:'atk',from:k,to:j}));if(!O.mons.some(q=>q&&!q.dn))out.push({t:'atk',from:k,to:'p'});});
  return out;
 }
 function aiReplyScore(c,pi){
@@ -2397,7 +2397,7 @@ function tgtSet(){
  if(G.sel.k==='hand'){const c=CARDS[V.hand[G.sel.i]];if(!c)return t;
   if(isMon(c)){P.mons.forEach((m,i)=>{if(c.summon?sumV(m,c):!m)t.me[i]=1;});if(tgKind(c)){O.mons.forEach((m,i)=>{if(m)t.op[i]=1;});if(O.terr&&tgKind(c)==='destroy')t.opT=true;}}
   else if(c.type==='spell'||c.type==='equip'){const n=needsTarget(c.fx);if(n==='x'){O.mons.forEach((m,i)=>{if(m)t.op[i]=1;});if(O.terr)t.opT=true;}if(n==='e')O.mons.forEach((m,i)=>{if(m)t.op[i]=1;});if(n==='a')P.mons.forEach((m,i)=>{if(m&&!(c.type==='equip'&&m.eq>=1)&&!(c.only&&CARDS[m.cid].name!==c.only))t.me[i]=1;});}}
- else if(G.sel.k==='mon'||G.sel.k==='abil2'||G.sel.k==='abil8'){if(O.mons.some(Boolean)){const tk=O.mons.some(q=>q&&q.tn>0);O.mons.forEach((m,i)=>{if(m&&(!tk||m.tn>0))t.op[i]=1;});}else t.opP=true;}
+ else if(G.sel.k==='mon'||G.sel.k==='abil2'||G.sel.k==='abil8'){if(O.mons.some(Boolean)){const tk=O.mons.some(q=>q&&q.tn>0);O.mons.forEach((m,i)=>{if(m&&(!tk||m.tn>0))t.op[i]=1;});if(!O.mons.some(q=>q&&!q.dn))t.opP=true;}else t.opP=true;}
  return t;
 }
 function rowH(P,who,t,V){
