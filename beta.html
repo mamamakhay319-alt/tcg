@@ -658,7 +658,7 @@ function beginTurn(S){
  const t=terrFx(S,pi);if(!(t&&t.tsHealM))P.tsn=0;if(t){if(t.tsHeal)heal(S,pi,t.tsHeal);if(t.tsHealM){P.tsn=(P.tsn||0)+1;if(P.tsn%2===0){const hn=kHm(S,pi,t.tsHealM*K);P.mons.forEach(o=>{if(o)o.hp=Math.min(o.maxhp,o.hp+hn);});log(S,CARDS[P.terr].name+' ฟื้นฟูเลือดมอนฝ่ายเรา '+hn);}else log(S,CARDS[P.terr].name+' กำลังสะสมพลัง (ฟื้นฟูทุก 2 เทิร์น)');}if(t.tsEnergy){const te=kEn(S,pi,P,'eft',t.tsEnergy*K);P.energy=Math.min(ME,P.energy+te);log(S,CARDS[P.terr].name+' ให้พลังงาน +'+te);}
   if(t.dur){P.terrT=(P.terrT==null?t.dur:P.terrT)-1;if(P.terrT<=0){log(S,CARDS[P.terr].name+' หมดเวลา หายไปจากช่อง');P.disc.push(P.terr);P.terr=null;P.terrT=0;}}}
  P.passives.forEach(id=>{const f=CARDS[id].fx;if(f.pHeal)heal(S,pi,f.pHeal);});ghk(S,pi,_g);
- P.mons.forEach(m=>{if(m&&m.burn)burnTick(S,m,P,K);});phxTick(S,pi);
+ P.mons.forEach(m=>{if(m&&m.burn)burnTick(S,m,P,K);});phxTick(S,pi);phxTick(S,1-pi);
  P.mons.forEach(m=>{if(!m||m.hp<=0)return;
   if(m.bleed)bleedTick(S,m,P);
   if(m.psn)psnTick(S,m,P);if(m.hf&&m.hp>0)hfTick(S,m,P,pi);
