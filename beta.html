@@ -1678,6 +1678,7 @@ const VIEWS={
    (App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mt" data-act="tradeopen"><i>🔁</i><b>เทรด</b><small>กับเพื่อน</small></button>':'')+
    (App.src==='db'?'<button class="mt" data-act="watchopen"><i>👁</i><b>ดูการแข่ง</b><small>แมตช์สด</small></button>':'')+
    '<button class="mt" data-act="shardsopen"><i>🧩</i><b>เศษการ์ด</b><small>แยกการ์ดซ้ำ</small></button>'+
+   (evoList().length?'<button class="mt" data-act="go" data-a="evo"><i>🧬</i><b>Evo การ์ด</b><small>วิวัฒนาการ</small></button>':'')+
    '<button class="mt" data-act="endlessopen"><i>♾️</i><b>ไม่จำกัด</b><small>ผ่านด่านให้ไกลสุด</small></button>'+
    '<button class="mt" data-act="practiceopen"><i>🎯</i><b>ฝึกซ้อม</b><small>สู้เด็คผู้เล่นอื่น</small></button>'+
    '<button class="mt" data-act="go" data-a="cstats"><i>📊</i><b>สถิติการ์ด</b><small>การ์ดที่ใช้บ่อย</small></button>'+
@@ -2204,6 +2205,22 @@ function wbTopH(w){
  if(w.me&&w.me.rank>w.top.length)h+='<div class="muted" style="text-align:center">⋯</div>'+row(w.me,w.me.rank-1).replace(/<span>[^<]*<\/span>/,'<span>'+w.me.rank+'.</span>');
  return h+'</div>';}
 // ---------- เศษการ์ด ----------
+/* ===== ระบบ Evo การ์ด =====
+ สูตร: {id,from:การ์ดต้นแบบ,to:ร่าง Evo,cost:{cards:[{id,n}],sh:เศษการ์ด,ssh:เศษไชนี่,flake:❄️,money:เงิน},dev:true=เห็นเฉพาะแอดมิน}
+ อัป Evo แล้วการ์ดต้นแบบ 1 ใบ + วัตถุดิบหายไป */
+const EVOS=[
+ {id:'evtest',dev:true,from:'b01',to:'z03',cost:{sh:5,cards:[{id:'b02',n:1}]}}
+];
+function evoList(){return EVOS.filter(e=>CARDS[e.from]&&CARDS[e.to]&&(!e.dev||App.admin));}
+function evoMiss(a,e){const s=shOf(a),c=e.cost||{},m=[];if(!(a.cards[e.from]>0))m.push('ไม่มีการ์ดต้นแบบ '+CARDS[e.from].name);
+ if(c.sh&&s.n<c.sh)m.push('เศษการ์ดไม่พอ (มี '+s.n+' / ต้อง '+c.sh+')');if(c.ssh&&s.s<c.ssh)m.push('เศษไชนี่ไม่พอ (มี '+s.s+' / ต้อง '+c.ssh+')');if(c.flake&&s.f<c.flake)m.push('เกร็ดหิมะไม่พอ (มี '+s.f+' / ต้อง '+c.flake+')');if(c.money&&(a.money|0)<c.money)m.push('เงินไม่พอ');
+ (c.cards||[]).forEach(x=>{const need=x.n|0,own=a.cards[x.id]|0,av=x.id===e.from?Math.max(0,shSurplus(x.id)-1):shSurplus(x.id);if(av<need)m.push('การ์ด '+CARDS[x.id].name+' ไม่พอ (ต้องมีใบส่วนเกินจากเด็ค '+need+' ใบ, มี '+av+')');});return m;}
+function evoTake(a,id,n){const L=(a.sn&&a.sn[id])||null;if(L){let un=(a.cards[id]||0)-L.length;for(let i=0;i<n;i++){if(un>0)un--;else if(L.length){let mi=0;L.forEach((x,j)=>{if(x>L[mi])mi=j;});L.splice(mi,1);}}}a.cards[id]-=n;if(a.cards[id]<=0)delete a.cards[id];if(a.sn&&a.sn[id]&&!a.cards[id])delete a.sn[id];}
+function evoDo(a,e){const c=e.cost||{},s=shOf(a);if(evoMiss(a,e).length)return false;
+ s.n-=c.sh|0;s.s-=c.ssh|0;s.f-=c.flake|0;if(c.money)a.money=(a.money|0)-c.money;(c.cards||[]).forEach(x=>evoTake(a,x.id,x.n|0));
+ evoTake(a,e.from,1);a.cards[e.to]=(a.cards[e.to]||0)+1;if(isSer(e.to))addSn(a,e.to,0);
+ (a.decks||[]).forEach((d,di)=>{d.cards=d.cards||{};const had=(d.cards[e.from]|0)>(a.cards[e.from]|0);[e.from].concat((c.cards||[]).map(x=>x.id)).forEach(k=>{if((d.cards[k]|0)>(a.cards[k]|0)){if(a.cards[k]>0)d.cards[k]=a.cards[k];else delete d.cards[k];}});if(had&&di===(a.active|0)&&(d.cards[e.to]|0)<(a.cards[e.to]|0))d.cards[e.to]=(d.cards[e.to]|0)+1;});
+ return true;}
 function shOf(a){const s=a.sh=a.sh&&typeof a.sh==='object'?a.sh:{};s.n=Math.max(0,s.n|0);s.s=Math.max(0,s.s|0);s.f=Math.max(0,s.f|0);return s;}
 function shYield(id){const c=CARDS[id];if(!c||c.shop||c.gemk||c.nosn&&c.rar==='shiny')return null;if(c.pack&&GACHA[c.pack]&&GACHA[c.pack].lim)return null;
  if(c.rar==='shiny')return {k:'s',v:1};const i=RAR.indexOf(c.rar);return i>=0?{k:'n',v:i+1}:null;}
@@ -2913,6 +2930,7 @@ const ACTIONS={
  shardsopen(){go('shards');},
  xskin(sid){const x=SKINS.find(o=>o.id===sid&&o.cost);if(!x||!xmasOn())return;const a=App.acc,s=shOf(a);if(skOwn(a).indexOf(sid)>=0){toast('มีสกินนี้แล้ว');return;}if(s.f<x.cost){toast('เกร็ดหิมะไม่พอ (ต้องใช้ '+fmt(x.cost)+')');return;}if(!confirm('ซื้อสกิน '+x.name+' ด้วย '+fmt(x.cost)+' เกร็ดหิมะ?'))return;s.f-=x.cost;skGrant(a,sid);persist();toast('ได้รับสกิน '+x.name+' · กดที่การ์ดแล้วเลือก 🎨 สกินเพื่อสวม');render();renderTop();},
  xbuy(id){const x=XSHOP.find(o=>o.id===id);if(!x||!xmasOn())return;const a=App.acc,s=shOf(a);if(s.f<x.cost){toast('เกร็ดหิมะไม่พอ (ต้องใช้ '+fmt(x.cost)+')');return;}if(!confirm('แลก '+CARDS[id].name+' ด้วย '+fmt(x.cost)+' เกร็ดหิมะ?'))return;s.f-=x.cost;a.cards[id]=(a.cards[id]||0)+1;persist();toast('ได้รับ '+CARDS[id].name+' 1 ใบ');render();renderTop();if(CARDS[id].landFx==='kara')karaGet();},
+ evo(id){const e=evoList().find(x=>x.id===id);if(!e||!App.acc)return;const a=App.acc,m=evoMiss(a,e);if(m.length){toast(m[0]);return;}if(!confirm('Evo '+CARDS[e.from].name+' → '+CARDS[e.to].name+'? การ์ดต้นแบบและวัตถุดิบจะหายไป และย้อนกลับไม่ได้'))return;if(!evoDo(a,e))return;persist();openModal('<div class="stack" style="text-align:center"><h3>🧬 วิวัฒนาการสำเร็จ!</h3><div class="tile" style="margin:0 auto;max-width:220px">'+cardH(e.to)+'</div><p><b>'+esc(CARDS[e.to].name)+'</b></p><button class="btn pri" data-act="close">ปิด</button></div>');render();renderTop();},
  shflake(v){const s=shOf(App.acc),k=Math.min(+v||0,Math.floor(s.n/10));if(!xmasOn()||k<=0)return;s.n-=k*10;s.f+=k;persist();toast('แลก '+k+' เกร็ดหิมะ ใช้ '+(k*10)+' เศษ');render();renderTop();},
  shdis(v){const [id,n]=String(v).split('|');const y=shYield(id);if(!y)return;const k=Math.min(+n||0,shSurplus(id));if(k<=0)return;
   if(CARDS[id].rar==='shiny'&&!confirm('แยกการ์ดไชนี่ '+k+' ใบ? เลขลำดับของใบที่แยกจะหายถาวร'))return;
@@ -3052,6 +3070,11 @@ document.addEventListener('submit',async e=>{
  if(f==='join'){const er=$('#j-err');er.textContent='';const msg=await roomJoin($('#j-code').value);if(msg)er.textContent=msg;}
 });
 function authNote(){const n=$('#a-note');if(!n)return;capsReady.then(()=>{const e=$('#a-note');if(e)e.textContent=CAPS.db?'บัญชีเก็บออนไลน์ ล็อกอินจากเครื่องไหนก็ได้':NOTE_OFF;});}
+VIEWS.evo=function(){const a=App.acc,s=shOf(a),L=evoList();
+ let h='<section class="sec" style="max-width:560px"><h2>🧬 Evo การ์ด</h2><p class="sub">อัปเกรดการ์ดเป็นร่างวิวัฒนาการ · การ์ดต้นแบบ 1 ใบและวัตถุดิบจะหายไป ย้อนกลับไม่ได้ · ถ้าการ์ดต้นแบบอยู่ในเด็คที่ใช้อยู่ ระบบจะสลับเป็นร่าง Evo ให้</p>';
+ if(!L.length)return h+'<div class="panel">ยังไม่มีสูตร Evo</div></section>';
+ return h+L.map(e=>{const m=evoMiss(a,e),c=e.cost||{};const parts=[];if(c.sh)parts.push('🧩 เศษการ์ด '+c.sh+' (มี '+s.n+')');if(c.ssh)parts.push('✨ เศษไชนี่ '+c.ssh+' (มี '+s.s+')');if(c.flake)parts.push('❄️ '+c.flake+' (มี '+s.f+')');if(c.money)parts.push('💰 '+fmt(c.money));(c.cards||[]).forEach(x=>parts.push('การ์ด '+esc(CARDS[x.id].name)+' ×'+x.n+' (ใบส่วนเกิน '+shSurplus(x.id)+')'));
+  return '<div class="panel" style="margin-bottom:12px">'+(e.dev?'<div class="muted" style="font-size:12px">🧪 สูตรทดสอบ (เห็นเฉพาะแอดมิน)</div>':'')+'<div style="display:flex;align-items:center;gap:10px;justify-content:center"><button class="tile" style="max-width:130px" data-act="card" data-a="'+e.from+'" aria-label="'+esc(CARDS[e.from].name)+'">'+cardH(e.from,{dim:!(a.cards[e.from]>0)})+'</button><span style="font-size:26px">➜</span><button class="tile" style="max-width:130px" data-act="card" data-a="'+e.to+'" aria-label="'+esc(CARDS[e.to].name)+'">'+cardH(e.to)+'</button></div><div class="muted" style="font-size:13px;margin:8px 0">วัตถุดิบ: ต้นแบบ '+esc(CARDS[e.from].name)+' ×1'+(parts.length?' · '+parts.join(' · '):'')+'</div><button class="btn pri" style="width:100%" data-act="evo" data-a="'+e.id+'"'+(m.length?' disabled':'')+'>🧬 Evo</button>'+(m.length?'<div class="err" style="font-size:13px;margin-top:6px">'+esc(m[0])+'</div>':'')+'</div>';}).join('')+'</section>';};
 VIEWS.admin=function(){
  if(!App.admin)return '<section class="sec"><h2>แอดมิน</h2><p class="sub">บัญชีนี้ไม่ใช่แอดมิน</p></section>';
  const P=App.players||[],RO={base:0,rare:1,epic:2,regen:3,ranger:4,sec:4.5,art:5,shiny:6};
