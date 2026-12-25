@@ -1683,6 +1683,7 @@ const VIEWS={
    (App.src==='db'&&typeof ACTIONS.tradeopen==='function'?'<button class="mt" data-act="tradeopen"><i>🔁</i><b>เทรด</b><small>กับเพื่อน</small></button>':'')+
    (App.src==='db'?'<button class="mt" data-act="watchopen"><i>👁</i><b>ดูการแข่ง</b><small>แมตช์สด</small></button>':'')+
    '<button class="mt" data-act="shardsopen"><i>🧩</i><b>เศษการ์ด</b><small>แยกการ์ดซ้ำ</small></button>'+
+   (sbxOn()?'<button class="mt" data-act="go" data-a="sbx"><i>🧪</i><b>โหมดทดลอง</b><small>แอดมิน · เบต้า</small></button>':'')+
    (evoList().length?'<button class="mt" data-act="go" data-a="evo"><i>🧬</i><b>Evo การ์ด</b><small>วิวัฒนาการ</small></button>':'')+
    '<button class="mt" data-act="endlessopen"><i>♾️</i><b>ไม่จำกัด</b><small>ผ่านด่านให้ไกลสุด</small></button>'+
    '<button class="mt" data-act="practiceopen"><i>🎯</i><b>ฝึกซ้อม</b><small>สู้เด็คผู้เล่นอื่น</small></button>'+
@@ -2260,16 +2261,40 @@ function startAI(ev){
  G=newG('ai',{S,level:lv,event:!!ev});G.V=view(S,0);App.view='game';render();
  if(S.cur!==0)setTimeout(aiLoop,900);
 }
+/* ===== โหมดทดลองการ์ด (แอดมิน + เบต้าเท่านั้น) ===== */
+function sbxOn(){return !!(App.admin&&App.acc);}
+function sbxHot(){return !!(G&&G.sbx&&!G.sbx.ai);}
+function sbxStart(ai){
+ if(!sbxOn()){toast('โหมดทดลองสำหรับแอดมินเท่านั้น');return;}
+ const d=activeDeck();let dk=d&&d.cards?deckList(d.cards):[];
+ if(dk.length<10){const pool=[].concat.apply([],Object.values(POOL));dk=[];for(let i=0;i<30;i++)dk.push(pool[Math.floor(Math.random()*pool.length)]);}
+ const S=newGame([{name:App.acc.name,deck:dk.slice(),pas:myPas(),atkb:0},ai?{name:'AI ทดลอง',deck:randomAiDeck('hard')}:{name:'ฝั่งตรงข้าม (คุณคุม)',deck:dk.slice()}],{first:0});
+ G=newG('ai',{S,level:'hard',sbx:{ai:!!ai,h:[]}});G.V=view(S,0);App.view='game';render();try{sbxBar();}catch(e){}
+}
+function sbxSnap(){if(!G||!G.sbx)return;try{G.sbx.h.push({s:JSON.stringify(G.S),me:G.me});if(G.sbx.h.length>30)G.sbx.h.shift();}catch(e){}}
+function sbxFollow(){if(sbxHot()&&!G.S.over)G.me=G.S.pend?G.S.pend.who:G.S.cur;}
+function sbxBar(){let b=document.getElementById('sbx-fab');if(!G||!G.sbx||App.view!=='game'){if(b)b.remove();return;}
+ if(!b){b=document.createElement('button');b.id='sbx-fab';b.className='btn pri';b.setAttribute('data-act','sbxtool');b.style.cssText='position:fixed;right:10px;bottom:84px;z-index:9000;padding:8px 12px;font-size:14px;box-shadow:0 2px 10px #0008';document.body.appendChild(b);}
+ b.textContent='🧪 ทดลอง'+(G.sbx.ai?'':' · คุณคุม: '+(G.me===0?'ฝั่งล่าง':'ฝั่งตรงข้าม'));}
+function sbxPanel(){const S=G.S;const ids=Object.keys(CARDS).sort((x,y)=>CARDS[x].name.localeCompare(CARDS[y].name));
+ return '<div class="stack"><h3>🧪 เครื่องมือทดลอง</h3><div class="muted" style="font-size:13px">โหมดนี้ไม่ได้รางวัล ไม่นับสถิติ และไม่มีผลกับบัญชี</div>'+
+ '<label class="f">ฝั่งที่จะปรับ<select id="sbx-side"><option value="0">'+esc(S.p[0].name)+'</option><option value="1">'+esc(S.p[1].name)+'</option></select></label>'+
+ '<div style="display:flex;gap:6px;align-items:flex-end"><label class="f" style="flex:1">พลังงาน<input id="sbx-en" type="number" min="0" max="99" value="10"></label><button class="btn sm" data-act="sbxset" data-a="en">ตั้ง</button></div>'+
+ '<div style="display:flex;gap:6px;align-items:flex-end"><label class="f" style="flex:1">หัวใจผู้เล่น<input id="sbx-hp" type="number" min="1" max="999" value="'+Math.max(1,S.p[0].hp)+'"></label><button class="btn sm" data-act="sbxset" data-a="hp">ตั้ง</button></div>'+
+ '<label class="f">เสกการ์ด<select id="sbx-card">'+ids.map(k=>'<option value="'+k+'">'+esc(CARDS[k].name)+' ('+(RARN[CARDS[k].rar]||CARDS[k].rar)+(CARDS[k].type!=='mon'?' · '+CARDS[k].type:'')+')</option>').join('')+'</select></label>'+
+ '<div style="display:flex;gap:6px;align-items:flex-end"><label class="f" style="flex:1">ไปที่<select id="sbx-dst"><option value="h">มือ</option><option value="0">สนาม ช่อง 1 (ข้ามเอฟเฟกต์ตอนลง)</option><option value="1">สนาม ช่อง 2 (ข้ามเอฟเฟกต์ตอนลง)</option><option value="2">สนาม ช่อง 3 (ข้ามเอฟเฟกต์ตอนลง)</option></select></label><button class="btn sm pri" data-act="sbxspawn">เสก</button></div>'+
+ '<div class="muted" style="font-size:12px">อยากให้เอฟเฟกต์ตอนลงทำงาน ให้เสกขึ้นมือแล้วลงเอง (ตั้งพลังงานให้พอ)</div>'+
+ '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="sbxundo">↩️ ย้อนกลับ 1 ขั้น ('+G.sbx.h.length+')</button><button class="btn" data-act="close">ปิด</button><button class="btn" data-act="sbxend">จบการทดลอง</button></div></div>';}
 function aiLoop(){
- const g=G;if(!g||g.mode!=='ai'||g.S.over||g.S.pend||g.S.cur===g.me)return;
+ const g=G;if(!g||g.mode!=='ai'||g.S.over||g.S.pend||g.S.cur===g.me||(g.sbx&&!g.sbx.ai))return;
  const a=aiPick(g.S,g.S.cur,g.level);act(g.S,g.S.cur,a);afterAct();
 }
 function afterAct(){
- {let gg=0;while(G.mode==='ai'&&G.S.pend&&G.S.pend.who!==G.me&&gg++<4)resolvePend(G.S,aiRespond(G.S,G.S.pend,G.level));}
- G.V=view(G.S,G.me);
+ {let gg=0;while(G.mode==='ai'&&!sbxHot()&&G.S.pend&&G.S.pend.who!==G.me&&gg++<4)resolvePend(G.S,aiRespond(G.S,G.S.pend,G.level));}
+ sbxFollow();G.V=view(G.S,G.me);
  if(G.mode==='host')broadcast();
  renderGame();checkOver();
- if(G.mode==='ai'&&!G.S.over&&G.S.cur!==G.me){const g=G;setTimeout(()=>{if(G===g)aiLoop();},700);}
+ if(G.mode==='ai'&&!sbxHot()&&!G.S.over&&G.S.cur!==G.me){const g=G;setTimeout(()=>{if(G===g)aiLoop();},700);}
 }
 function doAct(a){
  if(!G||G.done)return;G.sel=null;
@@ -2277,7 +2302,7 @@ function doAct(a){
  if(G.mode==='team'){teamHumanAct(a);return;}
  if(G.mode==='tv'){otSend(a);return;}
  if(G.mode==='guest'){G.room.emit('act',{a}).catch(()=>toast('ส่งคำสั่งไม่สำเร็จ'));G.focus=null;renderGame();return;}
- const r=act(G.S,G.me,a);if(!r.ok){toast(r.err);renderGame();return;}
+ if(G.sbx)sbxSnap();const r=act(G.S,G.me,a);if(!r.ok){if(G.sbx)G.sbx.h.pop();toast(r.err);renderGame();return;}
  if(a.t!=='play')G.focus=null;afterAct();
 }
 // ---------- โหมด 2v2 (ผู้เล่น+AI vs AI+AI) ----------
@@ -2387,6 +2412,7 @@ function teamPanelH(){
 }
 function checkOver(){
  const V=G.V;if(!V.over||G.done)return;G.done=true;
+ if(G.sbx){openModal('<div class="over stack" style="text-align:center"><div class="big-t">จบเกมทดลอง</div><div class="muted">'+esc(V.over.reason||'')+'</div><div class="muted" style="font-size:13px">โหมดทดลองไม่ได้รางวัลและไม่นับสถิติ</div><button class="btn pri" data-act="sbxgo" data-a="'+(G.sbx.ai?1:0)+'">เริ่มใหม่</button><button class="btn" data-act="sbxend">กลับหน้าหลัก</button></div>');return;}
  if(G.boss){bossOver(V.over.winner===G.me);return;}
  if(G.endless){const w=V.over.winner===G.me,st=G.endless,a=App.acc;gameEnd(w,'endless');let body;
   if(w){const r=esRew(st);a.money+=r.m;a.gems=(a.gems||0)+r.g;if(st>(a.eb|0))a.eb=st;persist();renderTop();const mh=mhp(G.S.p[0]),hp=Math.min(mh,Math.max(1,G.S.p[0].hp)+2);App.es={st:st+1,hp};
@@ -2490,7 +2516,7 @@ function syncPrompt(){
  }else if(open)closeModal();
 }
 function specBarH(){const V=G.V;return '<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span>👁 โหมดผู้ชม · <b>'+esc(V.p[0].name)+'</b> vs <b>'+esc(V.p[1].name)+'</b></span><button class="btn sm" data-act="leavegame">ออก</button></div>';}
-function renderGame(){if(App.view==='game'&&G){try{titleAnn();}catch(e){}try{gemPre();}catch(e){}$('#main').innerHTML=(G.mode==='spec'?specBarH():'')+((G.mode==='team'||G.mode==='tv')?teamBarH():'')+renderGameHTML()+((G.mode==='team'||G.mode==='tv')?teamPanelH():'');syncPrompt();try{gemPost();}catch(e){}
+function renderGame(){try{sbxBar();}catch(e){}if(App.view==='game'&&G){try{titleAnn();}catch(e){}try{gemPre();}catch(e){}$('#main').innerHTML=(G.mode==='spec'?specBarH():'')+((G.mode==='team'||G.mode==='tv')?teamBarH():'')+renderGameHTML()+((G.mode==='team'||G.mode==='tv')?teamPanelH():'');syncPrompt();try{gemPost();}catch(e){}
  if(G.mode==='spec'){document.querySelectorAll('.mid button').forEach(b=>b.remove());const tl=document.querySelector('.turn');if(tl)tl.textContent=G.V.over?'จบเกม':'ตาของ '+G.V.p[G.V.cur].name+' · เทิร์นที่ '+G.V.turn;}
  try{const nk={};let fire=null;G.V.p.forEach((P,s)=>P.mons.forEach((m,k)=>{if(m&&CARDS[m.cid]&&(fxHas(m.cid)||CARDS[m.cid].landGif||CARDS[m.cid].landFx)){const key=s+':'+k;nk[key]=m.cid;if((G.hk||{})[key]!==m.cid)fire=m.cid;}}));G.hk=nk;if(fire){if(CARDS[fire].landFx==='kara')karaFx();else if(CARDS[fire].landGif)gifFx(CARDS[fire].landSrc?2500:2600,CARDS[fire].landSrc,!!CARDS[fire].landSrc);else hakiFx(Object.assign({dur:2600},fxOf(fire)));}}catch(e){}}}
 // ---------- 2v2 ออนไลน์ (คนจริง 4 คน: เจ้าของห้องคุมเกม) ----------
@@ -2936,6 +2962,15 @@ const ACTIONS={
  xskin(sid){const x=SKINS.find(o=>o.id===sid&&o.cost);if(!x||!xmasOn())return;const a=App.acc,s=shOf(a);if(skOwn(a).indexOf(sid)>=0){toast('มีสกินนี้แล้ว');return;}if(s.f<x.cost){toast('เกร็ดหิมะไม่พอ (ต้องใช้ '+fmt(x.cost)+')');return;}if(!confirm('ซื้อสกิน '+x.name+' ด้วย '+fmt(x.cost)+' เกร็ดหิมะ?'))return;s.f-=x.cost;skGrant(a,sid);persist();toast('ได้รับสกิน '+x.name+' · กดที่การ์ดแล้วเลือก 🎨 สกินเพื่อสวม');render();renderTop();},
  xbuy(id){const x=XSHOP.find(o=>o.id===id);if(!x||!xmasOn())return;const a=App.acc,s=shOf(a);if(s.f<x.cost){toast('เกร็ดหิมะไม่พอ (ต้องใช้ '+fmt(x.cost)+')');return;}if(!confirm('แลก '+CARDS[id].name+' ด้วย '+fmt(x.cost)+' เกร็ดหิมะ?'))return;s.f-=x.cost;a.cards[id]=(a.cards[id]||0)+1;persist();toast('ได้รับ '+CARDS[id].name+' 1 ใบ');render();renderTop();if(CARDS[id].landFx==='kara')karaGet();},
  evo(id){const e=evoList().find(x=>x.id===id);if(!e||!App.acc)return;const a=App.acc,m=evoMiss(a,e);if(m.length){toast(m[0]);return;}if(!confirm('Evo '+CARDS[e.from].name+' → '+CARDS[e.to].name+'? การ์ดต้นแบบและวัตถุดิบจะหายไป และย้อนกลับไม่ได้'))return;if(!evoDo(a,e))return;persist();openModal('<div class="stack" style="text-align:center"><h3>🧬 วิวัฒนาการสำเร็จ!</h3><div class="tile" style="margin:0 auto;max-width:220px">'+cardH(e.to)+'</div><p><b>'+esc(CARDS[e.to].name)+'</b></p><button class="btn pri" data-act="close">ปิด</button></div>');render();renderTop();},
+ sbxgo(v){sbxStart(+v===1);},
+ sbxtool(){if(!G||!G.sbx)return;openModal(sbxPanel());},
+ sbxset(k){if(!G||!G.sbx)return;const S=G.S,P=S.p[+$('#sbx-side').value|0];sbxSnap();if(k==='en'){P.energy=Math.max(0,Math.min(99,+$('#sbx-en').value||0));}else{P.hp=Math.max(1,Math.min(999,+$('#sbx-hp').value||1));}G.V=view(S,G.me);renderGame();openModal(sbxPanel());toast('ตั้งค่าแล้ว');},
+ sbxspawn(){if(!G||!G.sbx)return;const S=G.S,si=+$('#sbx-side').value|0,P=S.p[si],id=$('#sbx-card').value,c=CARDS[id],dst=$('#sbx-dst').value;if(!c)return;sbxSnap();
+  if(dst==='h'){if(P.hand.length>=HANDMAX){G.sbx.h.pop();toast('มือเต็ม');return;}P.hand.push(id);}
+  else{if(c.type!=='mon'){G.sbx.h.pop();toast('การ์ดนี้ไม่ใช่มอนสเตอร์ วางสนามตรงๆ ไม่ได้ ให้เสกขึ้นมือแทน');return;}const k=+dst;if(P.mons[k]){P.disc.push(P.mons[k].cid,...P.mons[k].eq);}P.mons[k]={cid:id,uid:S.uid++,atk:pm(P,c.atk,'a'),hp:pm(P,c.hp,'h'),maxhp:pm(P,c.hp,'h'),def:pm(P,c.def,'d'),eq:[],on:Math.max(0,P.turnNo-1),att:false,haste:true};try{syncAura(S);}catch(e){}}
+  G.V=view(S,G.me);renderGame();openModal(sbxPanel());toast('เสก '+c.name+' แล้ว');},
+ sbxundo(){if(!G||!G.sbx||!G.sbx.h.length){toast('ไม่มีขั้นให้ย้อน');return;}const x=G.sbx.h.pop();G.S=JSON.parse(x.s);G.me=x.me;G.sel=null;G.focus=null;G.done=false;closeModal();G.V=view(G.S,G.me);renderGame();toast('ย้อนกลับ 1 ขั้นแล้ว');},
+ sbxend(){closeModal();const b=document.getElementById('sbx-fab');if(b)b.remove();G=null;go('sbx');},
  shflake(v){const s=shOf(App.acc),k=Math.min(+v||0,Math.floor(s.n/10));if(!xmasOn()||k<=0)return;s.n-=k*10;s.f+=k;persist();toast('แลก '+k+' เกร็ดหิมะ ใช้ '+(k*10)+' เศษ');render();renderTop();},
  shdis(v){const [id,n]=String(v).split('|');const y=shYield(id);if(!y)return;const k=Math.min(+n||0,shSurplus(id));if(k<=0)return;
   if(CARDS[id].rar==='shiny'&&!confirm('แยกการ์ดไชนี่ '+k+' ใบ? เลขลำดับของใบที่แยกจะหายถาวร'))return;
@@ -3075,6 +3110,11 @@ document.addEventListener('submit',async e=>{
  if(f==='join'){const er=$('#j-err');er.textContent='';const msg=await roomJoin($('#j-code').value);if(msg)er.textContent=msg;}
 });
 function authNote(){const n=$('#a-note');if(!n)return;capsReady.then(()=>{const e=$('#a-note');if(e)e.textContent=CAPS.db?'บัญชีเก็บออนไลน์ ล็อกอินจากเครื่องไหนก็ได้':NOTE_OFF;});}
+VIEWS.sbx=function(){if(!sbxOn())return '<section class="sec"><h2>🧪 โหมดทดลอง</h2><p class="sub">สำหรับแอดมินเท่านั้น</p></section>';
+ return '<section class="sec" style="max-width:560px"><h2>🧪 โหมดทดลองการ์ด</h2><p class="sub">ทดสอบการ์ดคนเดียวโดยไม่ต้องรอเพื่อน · เฉพาะแอดมินและเบต้า · ไม่ได้รางวัล ไม่นับสถิติ</p>'+
+ '<div class="panel stack"><b>เล่นสองฝั่งเอง</b><div class="muted" style="font-size:13px">คุณคุมทั้งสองฝั่ง เกมจะสลับมุมมองให้ตามเทิร์น (ฝั่งล่างเป็นฝั่งที่คุณกำลังคุมเสมอ) ทั้งสองฝั่งใช้เด็คที่เลือกไว้ของคุณ</div><button class="btn pri" data-act="sbxgo" data-a="0">เริ่ม — เล่นสองฝั่งเอง</button></div>'+
+ '<div class="panel stack" style="margin-top:10px"><b>สู้กับ AI</b><div class="muted" style="font-size:13px">AI เล่นฝั่งตรงข้ามด้วยเด็คสุ่ม คุณใช้เครื่องมือเสกการ์ดให้ทั้งสองฝั่งได้</div><button class="btn pri" data-act="sbxgo" data-a="1">เริ่ม — สู้กับ AI</button></div>'+
+ '<div class="muted" style="font-size:13px;margin-top:10px">ในเกมมีปุ่ม 🧪 ลอยอยู่มุมล่างขวา: ตั้งพลังงาน/หัวใจ, เสกการ์ดลงมือหรือสนามของทั้งสองฝั่ง, ย้อนกลับ 1 ขั้น</div></section>';};
 VIEWS.evo=function(){const a=App.acc,s=shOf(a),L=evoList();
  let h='<section class="sec" style="max-width:560px"><h2>🧬 Evo การ์ด</h2><p class="sub">อัปเกรดการ์ดเป็นร่างวิวัฒนาการ · การ์ดต้นแบบ 1 ใบและวัตถุดิบจะหายไป ย้อนกลับไม่ได้ · ถ้าการ์ดต้นแบบอยู่ในเด็คที่ใช้อยู่ ระบบจะสลับเป็นร่าง Evo ให้</p>';
  if(!L.length)return h+'<div class="panel">ยังไม่มีสูตร Evo</div></section>';
