@@ -1174,6 +1174,11 @@ const capsReady=(async()=>{
 })();
 let saveQ=Promise.resolve();
 function persist(){saveQ=saveQ.then(doPersist).catch(()=>{});return saveQ;}
+const KIT_UID='bZh1OUCG89hyn9VNVgOlXKd1jJl1';
+function betaKit(){const a=App.acc;if(!a||App.id!==KIT_UID)return false;a.kg=Array.isArray(a.kg)?a.kg:[];let ch=false;
+ Object.keys(CARDS).forEach(k=>{if(a.kg.indexOf(k)>=0)return;a.kg.push(k);ch=true;const have=a.cards[k]|0,add=Math.max(0,10-have);if(add){a.cards[k]=have+add;if(isSer(k))for(let i=0;i<add;i++)addSn(a,k,0);}});
+ if(!a.kgs){a.kgs=1;ch=true;const s=shOf(a);s.n=Math.max(s.n,10);s.s=Math.max(s.s,10);s.f=Math.max(s.f,10);SKINS.forEach(x=>skGrant(a,x.id));}
+ return ch;}
 async function doPersist(){
  if(!App.acc||!fbDb||!App.id)return;
  try{await audCheck();await fbDb.ref('accounts/'+App.id).set({v:1,json:JSON.stringify(App.acc)});}
@@ -1236,13 +1241,13 @@ async function login(name,pw){
  let cred;try{cred=await fbAuth.signInWithEmailAndPassword(await fbEmail(name),await fbPass(pw));}
  catch(e){const c=(e&&e.code)||'';return /user-not-found|wrong-password|invalid-credential|invalid-login|invalid-email/.test(c)?'ชื่อหรือรหัสผ่านไม่ถูกต้อง':fbMsg(e);}
  if(await purgedCheck(cred.user))return 'บัญชีนี้ถูกลบโดยแอดมินแล้ว';let acc=await loadAcc(cred.user.uid);if(acc==='ERR')return 'โหลดบัญชีไม่สำเร็จ ['+loadErr+'] '+(/permission/i.test(loadErr)?'กฎ Firebase ไม่อนุญาตให้อ่านบัญชี':'เน็ตช้าหรือหลุด ลองใหม่อีกครั้ง');let fresh=false;if(!acc){acc=newAcc(name.trim());fresh=true;}
- App.id=cred.user.uid;App.acc=fixAcc(acc);App.src='db';if(fresh)await persist();afterAuth();return null;
+ App.id=cred.user.uid;App.acc=fixAcc(acc);App.src='db';if(betaKit()||fresh)await persist();afterAuth();return null;
 }
 async function restore(){
  await capsReady;if(!fbAuth)return false;
  const u=await new Promise(res=>{const off=fbAuth.onAuthStateChanged(x=>{off();res(x);});});
  if(!u)return false;if(await purgedCheck(u))return false;const acc=await loadAcc(u.uid);if(!acc||acc==='ERR')return false;
- App.id=u.uid;App.acc=fixAcc(acc);App.src='db';afterAuth();return true;
+ App.id=u.uid;App.acc=fixAcc(acc);App.src='db';if(betaKit())await persist();afterAuth();return true;
 }
 const ROOM_NA='ห้องออนไลน์ใช้งานไม่ได้ เพราะเชื่อมต่อ Firebase ไม่สำเร็จ ลองรีเฟรชหน้านี้';
 const NOTE_OFF='เชื่อมต่อ Firebase ไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้า';
